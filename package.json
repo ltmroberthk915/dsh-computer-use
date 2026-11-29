@@ -1,7 +1,7 @@
 {
   "name": "dsh-codex-style-computer-use",
-  "version": "2.3.5",
-  "description": "Windows desktop automation for DeepSeek Harness. Discover actions per control, scroll to an exact percentage, switch views, and place the caret before or after matching text. Includes OCR and a prebuilt Windows worker.",
+  "version": "3.1.0",
+  "description": "Windows desktop and browser-tab automation for DeepSeek Harness: per-control actions, exact scrolling, OCR, and the app windows or web pages the user cites with @. Includes a prebuilt Windows worker.",
   "type": "module",
   "main": "lib/index.js",
   "bin": {
@@ -42,6 +42,10 @@
     "@deepseek-ai/dsh-llm": ">=0.0.1-rc.1 <0.1.0 || >=0.1.0-rc.1 <0.2.0-0 || >=0.2.0-rc.1",
     "@deepseek-ai/schemastery": "^3.0.0",
     "@deepseek-ai/dsh-scope": ">=0.0.1-rc.1 <0.1.0 || >=0.1.0-rc.1 <0.2.0-0 || >=0.2.0-rc.1"
+  },
+  "dependencies": {
+    "playwright-core": "1.64.0",
+    "ws": "8.22.0"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/cordis": {
@@ -91,6 +95,7 @@
   },
   "scripts": {
     "test": "node scripts/check-behavior.mjs",
+    "test:browser-bridge": "node build/test-browser-bridge.mjs",
     "build:native": "node scripts/build-native.mjs",
     "verify:package": "node scripts/verify-package.mjs"
   },

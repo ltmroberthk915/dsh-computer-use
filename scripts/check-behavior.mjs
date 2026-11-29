@@ -5,6 +5,28 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { createRequire } from 'node:module'
+
+/**
+ * The package.json of an installed dependency, resolved exactly as Node would from `packageRoot`.
+ *
+ * `require.resolve.paths` yields the real candidate directories (nested first, then every hoisted
+ * parent node_modules up the tree); `require.resolve(name + '/package.json')` then confirms which
+ * one the runtime would actually load — not merely which directory happens to exist. Returns
+ * undefined when the dependency is not installed at all, so the caller can fail loudly instead of
+ * silently borrowing a copy from somewhere else.
+ */
+function resolveInstalled (requireFrom, name) {
+  try {
+    const manifest = requireFrom.resolve(`${name}/package.json`)
+    if (fs.existsSync(manifest)) return manifest
+  } catch { /* a package without an exported ./package.json falls back to the path walk below */ }
+  for (const dir of requireFrom.resolve.paths(name) ?? []) {
+    const manifest = path.join(dir, name, 'package.json')
+    if (fs.existsSync(manifest)) return manifest
+  }
+  return undefined
+}
 
 const sourceRoot = path.resolve(import.meta.dirname, '..')
 const packageIndex = process.argv.indexOf('--package')
@@ -25,6 +47,25 @@ if (packageRoot) {
       fs.copyFileSync(path.join(sourceRoot, 'build', item.name), path.join(root, 'build', item.name))
   }
   fs.cpSync(path.join(sourceRoot, 'build/fixtures'), path.join(root, 'build/fixtures'), { recursive: true })
+  // The mirror this gate runs from is a copy, so its bare imports would resolve from the WRONG
+  // place. Resolve each DECLARED runtime dependency the way Node itself would from the real
+  // package location, then link that exact directory into the mirror. Only the package's own
+  // install tree is used — never the source checkout, never a global or a user cache — so the
+  // gate verifies the dependencies that were actually installed with the package, whether they
+  // are nested inside it or hoisted to a parent node_modules.
+  const declared = Object.keys(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).dependencies ?? {})
+  if (declared.length) {
+    const requireFromPackage = createRequire(path.join(packageRoot, 'package.json'))
+    for (const name of declared) {
+      const manifest = resolveInstalled(requireFromPackage, name)
+      if (!manifest) throw Error(`the package declares "${name}" but it is not installed in the package's own tree.\n` +
+        `Install the package's dependencies before verifying it:\n  npm install  (in ${packageRoot})`)
+      const to = path.join(root, 'node_modules', name)
+      fs.mkdirSync(path.dirname(to), { recursive: true })
+      // A junction needs an absolute target and needs no elevation on Windows, unlike a file symlink.
+      fs.symlinkSync(path.dirname(manifest), to, 'junction')
+    }
+  }
 }
 const excluded = {
   'test-evidence-native.mjs': 'requires actual foreground SendInput and keyboard delivery; a never-activated private desktop cannot prove this physical-input property',
@@ -33,12 +74,31 @@ const excluded = {
 const reviewed = new Set([
   'action-feedback', 'agent-pointer', 'argument-recovery', 'approval-attribution', 'approval-channel', 'ask-invariants', 'ask-merge', 'ask-orphan', 'ask-release',
   'attention-native', 'attention', 'audit-completion', 'batch-coverage', 'buildusermessage', 'bundled-skill', 'client-export',
+  // Browser and reference partitions. Each is a pure Node test that starts no window, dispatches
+  // no input and touches no desktop, so it runs inside this gate:
+  //   browser-bridge  the real bridge over its own loopback port, driven by a synthetic WebSocket
+  //                   client (no browser, no extension, no CDP relay)
+  //   browser-host    the URL gate, citation grants, page-access guard and tool policy against a
+  //                   fake bridge and a fake Page
+  //   browser-client  the settings client bundle evaluated in a vm with a fake shell
+  //   reference-*     file/app candidate projection and the reference host, against fixtures
+  // Only browser-bridge needs installed packages (ws, playwright-core). Under --package they are
+  // resolved from the package's OWN install tree by Node's resolver (nested or hoisted), never
+  // taken from this checkout; see the copy block above.
+  'browser-bridge', 'browser-host', 'browser-client',
+  'reference-apps', 'reference-folders', 'reference-host',
   'coactive', 'compact-feedback', 'control-targets', 'core-system-recovery', 'cursor', 'cycle-completion',
   'cycle-no-timeout', 'cycle-open', 'desktop-acceptance-io', 'desktop-ownership', 'drag-options', 'evidence-protocol',
   'exit-coherence', 'feedback-cache-integration', 'feedback-policy', 'glow-pump', 'glow-visual', 'handoff-continuation',
   'handoff-lock', 'handoff-runtime', 'handoff-watchdog', 'host-gate', 'human-handoff', 'indicator-hold', 'input-stamp', 'key-command',
   'kickoff-focus', 'leave-timer', 'mcp-contracts', 'mcp-execution', 'modifier-vk', 'monitor-lifetime', 'native-hardening', 'native-respawn',
   'native-runtime', 'native-fault-lifecycle', 'observation-archive', 'observations', 'op-classification', 'pointer-lease', 'policy', 'preparation',
+  // The passive-read pair. `passive-owner` is a pure source/regex guard that starts nothing.
+  // `passive-owner-native` re-executes itself on the repository private non-input desktop
+  // (requirePrivateDesktop, exactly like uia-native and the other native cases below) and runs two
+  // real workers against the test-private DSH_COMPUTER_USE_OWNER_FILE; it dispatches no input beyond
+  // the `dryRun` shape that the ownership gate answers before dispatch. Measured: ~3 s, 8 assertions.
+  'passive-owner', 'passive-owner-native',
   'release-channel', 'renders', 'root-integration', 'session-identity', 'skill-gate', 'steer-message-shape',
   'task-rules', 'terminal-cleanup', 'timeout-branch', 'turnend-agent', 'turnend-rootagent',
   'ui-geometry', 'uia-budget', 'uia-read-timeout', 'uia-native', 'uia-targets-native', 'verification-region', 'window-management-key',

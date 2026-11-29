@@ -287,4 +287,74 @@ await test('an action may request shutdown without waiting for its own settlemen
   } finally { clearTimeout(timer) }
   assert.equal(cu.activeActions.size, 0)
 })
+await test('a passive read is signed cycle-free and can never carry input', async () => {
+  // THE `@` MENU's READ PATH (measured on the real 3.0.0 build): browsing running applications
+  // called `cu.call('windows')`, which signs `__cycle:true`, so the worker lit the cyan breathing
+  // border and armed the human monitors off a pure read. `callPassive` exists to stamp the read as
+  // non-lighting. Both halves are pinned here: the signature it produces, and the ops it refuses.
+  const { cu, writes } = transport((request, reply) => reply(request, { windows: [] }))
+  const state = await cu.callPassive('windows', {})
+  assert.deepEqual(state, { windows: [] }, 'the read answers with the worker payload')
+  assert.equal(writes.length, 1)
+  assert.equal(writes[0].op, 'windows')
+  assert.equal(writes[0].args.__cycle, false,
+    'a passive read must NOT ask the worker to light or arm a cycle')
+  assert.equal(writes[0].args.__inputSeries, undefined,
+    'and it must never carry an input series')
+
+  // A normal observation call still signs true: the fix must not quiet the real tool surface.
+  writes.length = 0
+  await cu.call('windows', {})
+  assert.equal(writes[0].args.__cycle, true, 'an ordinary call still opens the cycle as before')
+
+  // THE MARK BELONGS TO THE HOST. A passive read carries it...
+  assert.equal(writes.length, 1)
+  writes.length = 0
+  await cu.callPassive('windows', {})
+  assert.equal(writes[0].args.__passiveRead, true, 'a passive read is stamped by the host')
+  assert.equal(writes[0].args.__cycle, false, 'and is cycle-free, as the worker now also requires')
+
+  // ...and every other call has it REMOVED, even when the caller supplies it. `{ ...args }` would
+  // otherwise copy a forged value straight through, which is exactly the contract this marker must
+  // not have: only the host may grant the exemption.
+  writes.length = 0
+  await cu.call('windows', { __passiveRead: true })
+  assert.equal(writes[0].args.__passiveRead, undefined,
+    'a plain call must not be able to smuggle the passive mark through its own arguments')
+  assert.equal(writes[0].args.__cycle, true,
+    'and that call still opens the cycle, so the worker refuses the exemption on both counts')
+  writes.length = 0
+  await cu.call('windows', { __passiveRead: false })
+  assert.equal(writes[0].args.__passiveRead, undefined, 'a false value is removed too, not forwarded')
+  // An internal cleanup is not a passive read either.
+  writes.length = 0
+  await cu.calm({})
+  assert.equal(writes[0].args.__passiveRead, undefined, 'cleanup carries no passive mark')
+  assert.equal(writes[0].args.__cycle, false, 'cleanup keeps its own cycle-free signature')
+
+  // An op that could drive, focus or launch is refused before it reaches the worker.
+  for (const op of ['click', 'key', 'type', 'activate', 'windowOp', 'launch', 'focusField', 'uiaAct', 'clipWrite', 'calm', 'resume']) {
+    await assert.rejects(async () => cu.callPassive(op, {}), /unsupported passive read operation/, op)
+  }
+})
+
+await test('a passive read does not clear a brake, resume a cycle or swallow worker errors', async () => {
+  const { cu, writes } = transport((request) => {
+    cu.onLine(JSON.stringify({ id: request.id, ok: false, error: 'ABORTED: the computer-use session is stopped' }))
+  })
+  // The worker's own refusal must reach the caller untouched: a read is not a licence to bypass the
+  // brake, and the plugin must never resurrect a stopped session by reading it.
+  await assert.rejects(cu.callPassive('windows', {}), /ABORTED/)
+  assert.deepEqual(writes.map(request => request.op), ['windows'])
+  for (const field of ['stopped', 'exited']) assert.notEqual(cu[field], true, `a passive read must not touch ${field}`)
+})
+
+await test('a passive read races nothing: its own promise settles when the worker answers', async () => {
+  // The inventory awaits this on every `@` keystroke, so an unsettled read would hang the menu.
+  const { cu } = transport((request, reply) => setTimeout(() => reply(request, { windows: [{ hwnd: 1 }] }), 5))
+  const result = await cu.callPassive('windows', {})
+  assert.deepEqual(result, { windows: [{ hwnd: 1 }] })
+  assert.equal(cu.pending.size, 0, 'the read must not leave a pending entry behind')
+})
+
 console.log(JSON.stringify({ passed: cases.length, cases, desktopInput: false, workerStarted: false }))

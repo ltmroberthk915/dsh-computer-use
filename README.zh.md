@@ -2,9 +2,11 @@
 
 [![开放插件市场](https://img.shields.io/endpoint?url=https%3A%2F%2Fdshopen.org%2Fbadge%2Fdsh-codex-style-computer-use.json)](https://dshopen.org/zh/plugins/dsh-codex-style-computer-use/)
 
-**Windows 电脑操作、电脑控制与桌面自动化插件 · DeepSeek Harness**
+**Windows 电脑操作、电脑控制与桌面自动化插件 · DeepSeek Harness** · 3.1.0
 
 让 DSH 的 agent 直接操作你的 Windows 桌面：用 UI Automation（UIA）读控件树，按编号标记精确点击、输入、拖拽并回读验证；支持窗口截图、OCR 找字、批量操作与人工接管。默认逐次审批，完全权限会话按授权执行并记入 `policy.jsonl`。交互风格是 Codex 式的——按控件身份寻址，而不是猜坐标。
+
+3.1.0 另外支持：用 `@` 指向一个已打开的网页，就只读写用户自己浏览器里的那个标签页；把运行中的应用列出来是纯被动的窗口读取，不亮指示灯也不占用桌面租约；即使浏览器入口已从侧栏取消固定，也能在 **设置 → 电脑操控（调试）→ 在侧栏显示浏览器** 里重新打开。连接页也写清了 Windows 选择扩展目录时的细节，包括目录看起来是空的、以及某些选择器需要点两次。
 
 [English](README.md) | 中文 | [Français](README.fr.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Português](README.pt.md) | [العربية](README.ar.md) | [Русский](README.ru.md) | [فارسی](README.fa.md) · [安装](#在-dsh-market-安装和更新) · [版本记录](CHANGELOG.md) · [2.0.0 变更](docs/RELEASE-2.0.0.md)
 
@@ -55,7 +57,7 @@
 <details>
 <summary>当前版本与兼容性</summary>
 
-**2.0.0** 为本次大版本，先发布至 npm `next`，通过仓库规定的 24 小时成熟期后再升稳定频道。详见 [2.0.0 变更与迁移](docs/RELEASE-2.0.0.md)，稳定版以 registry 标签为准。
+**3.1.0** 为当前版本：新增上文所述的 `@` 引用网页、被动的应用列表、侧栏开关与更正后的连接页说明。**2.0.0** 引入精简回执与有界 UIA 查询——详见 [2.0.0 变更与迁移](docs/RELEASE-2.0.0.md)；稳定版以 registry 标签为准。
 
 1.3.1 可直接从屏幕读字定位控件，察觉 Windows 安全桌面并在其结束后自动续接；所有颜色共用同一条按 DPI 换算的边缘光环，呼吸谷值保持可见。1.3.0 起工具用完可主动释放，聊天继续；正常收尾自动退出。
 
@@ -88,7 +90,7 @@
 
 也可以在 [DSH Open Market 插件页](https://dshopen.org/zh/plugins/dsh-codex-style-computer-use/) 查看完整介绍与版本列表，再回到 DSH 内置市场安装。
 
-也可在 **设置 → 插件 → 添加插件** 输入 **`dsh-codex-style-computer-use`**，安装当前正式频道；要体验本页描述的 2.0.0，输入 **`dsh-codex-style-computer-use@2.0.0`**。这里填 npm 包名即可。宿主可能对新版本设置等待期，以界面提示为准。首次新增 bundle 可在支持的宿主中热加载；确认工具与 skill 已出现即可使用。替换已经加载的版本、客户端界面未刷新或界面提示 **restart-required / 需要重启** 时，从托盘完整退出 DSH 并重新打开。
+也可在 **设置 → 插件 → 添加插件** 输入 **`dsh-codex-style-computer-use`**，安装当前正式频道；要体验本页描述的 3.1.0，输入 **`dsh-codex-style-computer-use@3.1.0`**。这里填 npm 包名即可。宿主可能对新版本设置等待期，以界面提示为准。首次新增 bundle 可在支持的宿主中热加载；确认工具与 skill 已出现即可使用。替换已经加载的版本、客户端界面未刷新或界面提示 **restart-required / 需要重启** 时，从托盘完整退出 DSH 并重新打开。
 
 ### 发布未满 24 小时
 
@@ -165,6 +167,47 @@ $CuDshInstall = Join-Path $env:LOCALAPPDATA 'Programs\DeepSeek Harness'
 
 `computer_marks` 返回屏幕上元素的编号列表；`computer_marks {shot:true}` 额外保存对应的标注图。`computer_shot` 返回普通截图，在支持图片输入的模型路由上直接附带图片。mark 是一次**快照
 ID**：派发输入前会核对窗口身份与采样像素，因此过期的 mark 会被拒绝，而不是点到错误的位置。
+
+## 浏览器网页（可选）
+
+和上面的桌面工具不同，浏览器工具**不移动任何窗口，也不占用鼠标**：用户用 `@` 选中的网页留在
+他自己的窗口和标签页里，后台读写。因此它们**按需出现**——只有本会话真的引用过网页，或用户在
+侧栏里为该会话开启了某个浏览器窗口之后，才会注册这五个工具；普通桌面会话（以及已经装了别的
+浏览器插件的会话）不会多出一排重复工具。
+
+| 用途 | 工具 |
+|---|---|
+| 读页面 | `computer_browser_read`（DOM/role/ref、`selector`/`frame`、`cursor` 分页） |
+| 操作页面 | `computer_browser_act`（最多 12 步；上传、拖放、等待、提取都是它的 step） |
+| 打开/查找 | `computer_browser_open`、`computer_browser_find` |
+| 截图 | `computer_browser_capture`（全页或视口） |
+
+三条边界：
+
+- **授权来自人。** 只有用户在消息里 `@` 引用的标签页，或用户自己开启的窗口，才可用；助手、
+  网页内容、工具结果和子会话都不能授权。多标签引用时必须显式指定 `tab`。
+- **读在写之前。** 每次读生成快照 ID，操作必须用它；同一批次不能重放，导航或跨文档后要重新读。
+- **上传要原话。** 上传/拖放只接受用户在本会话里给出的完整绝对路径（精确匹配，UNC 一律拒绝）。
+
+`automationMode` 同样生效：`read-only` 只允许读（含只有 `wait`/`extract` 的批次），其余写操作
+按共享审批链路裁决。DSH 自身的界面、插件设置页和配对页永远不是可操作目标——网页读写不能绕开
+桌面原有的宿主门禁。
+
+**复验宿主界面不会出现在列表里**：正常配对后打开浏览器侧栏，`list` 响应中的标签页不应包含
+当前 DSH 界面自己的标签（`hostPageInList:false`）。受保护端口来自三处实时证据：注入的
+`webServer.port`、桥接自身绑定后的端口，以及每个已认证请求的 `req.socket.localPort`（不依赖可
+伪造的 `Host` 头）。其它端口的本地开发页（如 `http://localhost:3000/`）不受影响。
+
+## 引用：已打开的程序与原生文件
+
+`@` 菜单还能指向**已打开程序的窗口**。选中只插入一个引用——不会聚焦、激活或点击——之后由已有的桌面
+工具（`computer_shot {hwnd}`、`computer_window`、`computer_uia`、`computer_ocr`）作用在那个窗口上。
+引用绑定「本次运行 + pid + 进程启动时间 + hwnd」，因此窗口已关闭（`APP_WINDOW_CLOSED`）、进程已退出
+（`APP_PROCESS_EXITED`）或句柄被复用（`APP_WINDOW_REPLACED`）都会被拒绝，而不是悄悄换成另一个窗口。
+
+文件、文件夹和对话走宿主自己的引用源：本插件在原处增强，不另起一套搜索。文件夹占满结果上限时仍会列出
+文件；`@文件:` / `@文件夹:` / `@对话:` 按类别收窄菜单（全角冒号同样有效），`@文件: QA` 则追加过滤
+条件。原子插入、文件夹下钻和其它来源都不受影响。
 
 ## 审批模式
 

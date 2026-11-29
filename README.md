@@ -2,9 +2,11 @@
 
 [![开放插件市场](https://img.shields.io/endpoint?url=https%3A%2F%2Fdshopen.org%2Fbadge%2Fdsh-codex-style-computer-use.json)](https://dshopen.org/zh/plugins/dsh-codex-style-computer-use/)
 
-**Windows computer use, desktop automation and UI Automation plugin for DeepSeek Harness**
+**Windows computer use, desktop automation and UI Automation plugin for DeepSeek Harness** · 3.1.0
 
 Operate your Windows desktop from DSH: read UI Automation (UIA) control trees, click / type / drag by verified numbered marks and read back to confirm; window screenshots, OCR text finding, batch actions and human handoff. Per-action approval by default; full-access sessions run under that grant and log to `policy.jsonl`. The interaction style is Codex-like — address controls by identity instead of guessing coordinates.
+
+In 3.1.0 you can also point at an open web page with `@` and read or drive that one cited tab in the user's own browser, list running applications as a passive window read that lights no indicator and takes no desktop lease, and switch the browser panel back on from **设置 → 电脑操控（调试）→ 在侧栏显示浏览器** even after it was unpinned from the sidebar. The connection page now spells out the Windows extension-folder picker, including its empty-looking folder and the second click some pickers need.
 
 English | [中文](README.zh.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Português](README.pt.md) | [العربية](README.ar.md) | [Русский](README.ru.md) | [فارسی](README.fa.md) · [Install](#install-and-update-in-dsh-market) · [Changelog](CHANGELOG.md) · [2.0.0 changes](docs/RELEASE-2.0.0.md)
 
@@ -55,7 +57,7 @@ The illustrations above show the interaction model introduced in 1.3.0; the 2.0.
 <details>
 <summary>Current release and compatibility</summary>
 
-**2.0.0** is the new major release, initially distributed on npm `next` while the 24-hour release gate runs. See [2.0.0 changes and migration](docs/RELEASE-2.0.0.md). Check registry tags for current stable availability.
+**3.1.0** is the current release: it adds the cited browser page, passive application listing, the sidebar switch and the corrected connection-page instructions above. **2.0.0** introduced compact receipts and bounded UIA queries — see [2.0.0 changes and migration](docs/RELEASE-2.0.0.md). Check registry tags for current stable availability.
 
 Version 1.3.1 reads text from the screen by name, notices the Windows secure desktop and resumes on its own, and keeps every colour on the same DPI-derived edge rail with a visible breathing floor. Version 1.3.0 releases desktop control when work ends while the chat continues.
 
@@ -93,7 +95,7 @@ Search **computer-use** or **Codex-style** in the market. Look for repository **
 
 You can also read the full description and version history on the [DSH Open Market page](https://dshopen.org/plugins/dsh-codex-style-computer-use/) before installing from the built-in market.
 
-Alternatively, enter **`dsh-codex-style-computer-use`** in **Settings → Plugins → Add plugin** for the current stable channel, or **`dsh-codex-style-computer-use@2.0.0`** for the version described here. Enter the npm package spec directly. Your host may apply a waiting period to fresh versions; follow its indication. A newly added bundle can load live on supported hosts; check that its tools and skill appear. Restart from the tray when replacing a loaded version, when the client remains stale, or when DSH reports **restart-required**.
+Alternatively, enter **`dsh-codex-style-computer-use`** in **Settings → Plugins → Add plugin** for the current stable channel, or **`dsh-codex-style-computer-use@3.1.0`** for the version described here. Enter the npm package spec directly. Your host may apply a waiting period to fresh versions; follow its indication. A newly added bundle can load live on supported hosts; check that its tools and skill appear. Restart from the tray when replacing a loaded version, when the client remains stale, or when DSH reports **restart-required**.
 
 ### Releases less than 24 hours old
 
@@ -172,6 +174,57 @@ See [the detailed protocol](skills/computer-use/references/progressive-control.m
 `computer_marks` returns numbered marks for the elements it found on screen; `computer_marks {shot:true}` also saves an annotated image. `computer_shot` returns a plain screenshot and, on image-capable routes, a native image attachment. A mark is a snapshot ID: it is validated against window
 identity and sampled pixels before any input is dispatched, so a stale mark is refused rather than
 clicked at the wrong place.
+
+## Browser pages (optional)
+
+Unlike the desktop tools above, the browser tools **move no window and take no pointer**: a page the
+user cites with `@` stays in their own window and tab and is read or driven in the background. They
+therefore appear **on demand** — only after this conversation has cited a page, or after the user has
+enabled a browser window for it in the sidebar. An ordinary desktop session (and one that already has
+another browser plugin's tools) gets no duplicate row.
+
+| Purpose | Tool |
+|---|---|
+| Read | `computer_browser_read` (DOM/role/refs, `selector`/`frame`, `cursor` paging) |
+| Act | `computer_browser_act` (up to 12 steps; upload, drag/drop, wait and extract are steps) |
+| Open/find | `computer_browser_open`, `computer_browser_find` |
+| Capture | `computer_browser_capture` (full page or viewport) |
+
+Three boundaries:
+
+- **Only the human grants a page.** A tab is usable when the user cited it with `@`, or when they
+  enabled a window themselves; assistant prose, page content, tool results and subagent sessions
+  cannot grant one. Citing several tabs requires naming the `tab` explicitly.
+- **Read before you act.** Each read mints a snapshot ID that the batch must present; a batch cannot
+  be replayed, and a navigation or cross-document change requires a fresh read.
+- **Uploads need the human's own words.** Upload/drop accept only the exact absolute paths the user
+  gave in this conversation (exact match; UNC paths are always refused).
+
+`automationMode` applies here too: `read-only` allows reads (including a `wait`/`extract`-only
+batch) and refuses every write; anything else is settled by the same shared approval chain. DSH's
+own UI, plugin settings and pairing page are never targets — page automation cannot bypass the host
+guard the desktop tools already obey.
+
+**Verifying the host's own page never appears**: after a normal pairing, open the browser sidebar;
+the `list` response must not include the DSH UI's own tab (`hostPageInList:false`). Protected ports
+come from three live signals — the injected `webServer.port`, the bridge's port once it binds, and
+`req.socket.localPort` on every authenticated request (never a forgeable `Host` header). A local dev
+page on a different port (for example `http://localhost:3000/`) is unaffected.
+
+## References: running programs and native files
+
+The `@` menu can also point at a **running application's window**. The pick only inserts a reference —
+it never focuses, activates or clicks — and the existing desktop tools (`computer_shot {hwnd}`,
+`computer_window`, `computer_uia`, `computer_ocr`) then act on that window. The reference is bound to
+this runtime plus the pid, the process start time and the hwnd, so a closed window
+(`APP_WINDOW_CLOSED`), an exited process (`APP_PROCESS_EXITED`) or a reused handle
+(`APP_WINDOW_REPLACED`) is refused rather than silently reaching a different window.
+
+Files, folders and conversations come from the host's own reference source: this plugin improves it in
+place instead of adding a second search. When folders fill the provider's result cap, files are still
+listed, and `@file:` / `@folder:` / `@session:` narrow the menu by category (`@文件:` and the other
+localized spellings, plus a full-width colon, work too), while `@file: QA` adds a filter. Atomic
+insertion, folder drill-down and the other sources are unchanged.
 
 ## Approval modes
 

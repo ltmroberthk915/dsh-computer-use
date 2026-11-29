@@ -3592,6 +3592,35 @@ namespace DshComputerUse.Worker
                 error.Data["outcome"] = "not-dispatched"; throw error;
             }
         }
+        /// <summary>
+        /// Is this request a PURE READ that must not take, replace or release the desktop lease?
+        ///
+        /// MEASURED IN 3.1.0: the `@` candidate list builds its inventory with
+        /// `createAppInventory({cu}).list('', {refresh:true})`, which reaches `windows`. That read ran
+        /// `EnsureDesktopOwnership("windows")`, so a query that only ENUMERATES windows acquired the
+        /// lease, wrote `owner=native cycle: windows` to the owner file and held the handle — another
+        /// conversation could then be refused the desktop by a call that never touched it.
+        ///
+        /// THREE CONDITIONS, ALL REQUIRED, and none of them can be produced by a caller:
+        ///   * `__passiveRead` — written by the HOST (lib/core/index.js), which also DELETES it on
+        ///     every ordinary call, so a tool argument of the same name cannot survive;
+        ///   * `__cycle` STRICTLY false — a passive read never lights or arms the cycle, and a request
+        ///     that asks for a cycle op is by definition not this one;
+        ///   * the exact pure-enumeration shape of `windows` — its other modes (`feedbackHwnd`,
+        ///     `inspectHwnd`, `appQuery`) take a target and keep the ordinary check.
+        ///
+        /// Anything else keeps the full ownership gate. This is an allowlist: a new op is never exempt
+        /// by being forgotten here.
+        /// </summary>
+        static bool IsPassiveDesktopRead(string op, Dictionary<string, object> a)
+        {
+            if (a == null || !GetB(a, "__passiveRead", false)) return false;
+            if (GetB(a, "__cycle", true)) return false;
+            // `windows` is the ONLY op with a pure enumerating mode.
+            if (op != "windows") return false;
+            // Arguments are inspected, not trusted: the target-carrying forms are different modes.
+            return !a.ContainsKey("feedbackHwnd") && !a.ContainsKey("inspectHwnd") && !a.ContainsKey("appQuery");
+        }
         public static void ReleaseDesktopOwnership()
         {
             lock (InputLock)
@@ -4205,7 +4234,9 @@ namespace DshComputerUse.Worker
             // No other input may use the flag to skip the controls and then dispatch.
             if (dryInput && (op != "click" || !args.ContainsKey("x") || !args.ContainsKey("y")))
                 return Err("UNSUPPORTED_DRY_RUN: native input simulation requires a click with x and y; no input was dispatched.");
-            EnsureDesktopOwnership(op);
+            // A pure window enumeration neither takes, replaces nor releases the desktop lease: it is
+            // the `@` candidate list, which must stay silent on a machine someone else is driving.
+            if (!IsPassiveDesktopRead(op, args)) EnsureDesktopOwnership(op);
             int requestId = GetI(request, "id", 0);
             bool ignored;
             _activeRequestId = requestId;

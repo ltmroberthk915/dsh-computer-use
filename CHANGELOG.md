@@ -1,3 +1,37 @@
+# 3.1.0 — sidebar switch, quiet @ lookups, exact picker instructions
+
+3.1.0 is a small follow-up to 3.0.0: no new tool surface, four corrections found in acceptance.
+
+- **Connection page: the Windows folder picker.** The install step now says the picker lists only
+  subfolders — a folder that contains `manifest.json` can still look empty — so picking the whole
+  folder is correct, and if the first attempt merely opens the folder, choose it again.
+- **`@` lookups stay quiet.** Listing running applications is a passive window read: typing `@` no
+  longer lights the native cycle or arms the human monitors, and picking or re-checking an entry does
+  not either. A real `computer_*` call still opens the cycle and its indicator.
+- **Sidebar icon.** The panel row draws a monochrome `currentColor` pointer glyph that fills the
+  host's own 16px icon cell, so its label aligns with neighbouring entries.
+- **「设置 → 电脑操控（调试）→ 在侧栏显示浏览器」.** A switch for the sidebar row. Turning it off hides
+  the row and turning it on restores it — including when the host has already cancelled the pin, which
+  is the case that previously left no way back. The pinned state is the host's own, so it follows that
+  state's lifetime rather than being stored twice.
+- 用户可核对：连接页说明了 Windows 选择器只列子目录、空目录也正常、必要时再点一次；输入 `@` 查询
+  应用不再点亮原生周期；侧栏图标为单色并与其他条目对齐；「在侧栏显示浏览器」开关可在取消固定后恢复。
+
+# 3.0.0 — cited web pages and running applications
+
+3.0.0 promotes the browser and application references validated in 2.4.0-rc.1. Everything accepted there is included unchanged.
+
+- **The web pages you have open.** A page the user cites with `@` (or enables in the sidebar) registers
+  `computer_browser_read`, `computer_browser_act`, `computer_browser_open`, `computer_browser_find` and
+  `computer_browser_capture`. They read or drive only that cited tab, in its own window, moving no
+  window and taking no pointer. `automationMode`, the shared approval chain and the host-page and
+  protected-port refusals apply as for the desktop tools.
+- **The applications you have open.** The `@` menu can point at a running application's window. The
+  pick only inserts a reference, bound to this runtime, the pid, the process start time and the hwnd,
+  so a closed window, an exited process or a reused handle is refused instead of reaching another one.
+- 用户用 `@` 引用的网页与已打开程序的窗口都可作为本次会话的目标：网页只读写被引用的那个标签页，
+  不移动窗口、不占用鼠标；应用引用绑定本次运行与窗口身份，消失或替换后拒绝执行。
+
 # 2.3.5 — Host debug session permissions
 
 The host debug settings page now reports permissions for the selected conversation, including after switching chats or saving the debug switch. A missing session is reported as unknown. Fixes #5 via #6.

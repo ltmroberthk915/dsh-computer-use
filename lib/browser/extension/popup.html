@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DSH Browser</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <header>
+    <h1>DSH 浏览器连接</h1>
+    <label class="connection-toggle"><input id="enabled" type="checkbox">连接 DSH</label>
+    <output id="status" aria-live="polite">正在检查连接…</output>
+    <p id="compatibility" class="hint" role="status" hidden></p>
+  </header>
+  <p class="hint">只连接本机。DSH 只能操作你在对话里引用的标签页；登录状态留在浏览器里。</p>
+  <div id="pairing" hidden>
+    <p class="hint">在 DSH 的浏览器连接设置里核对下面这个验证码，然后点「允许」。</p>
+    <code id="code"></code>
+  </div>
+  <button id="setup">打开连接设置</button>
+  <details class="connection-settings">
+    <summary>连接设置</summary>
+    <div class="row">
+      <label for="port">DSH 端口</label>
+      <input id="port" type="number" min="1" max="65535">
+      <button id="save-port">保存</button>
+    </div>
+    <div class="row"><button id="unpair" hidden>解除配对</button></div>
+    <p class="hint" id="file-access"></p>
+    <p class="hint" id="version"></p>
+  </details>
+</body>
+</html>

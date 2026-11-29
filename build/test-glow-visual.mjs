@@ -59,14 +59,43 @@ const worker = fs.readFileSync(source, 'utf8').replace(/\r\n/g, '\n')
 // 2026-11-23: compared the painter against HEAD before updating the non-painting digest for the UIA
 // feature work (action discovery, setScrollPercent/realize/setCurrentView, selectText selectionType).
 // The painting block is byte for byte 834e1db1… and the worker diff is confined to the UIA sections.
+// Re-reviewed 2026-11-29 (3.1.0 passive desktop read): the `@` candidate list calls `windows` on the
+// passive path, and that read was still claiming the desktop lease, so the owner file appeared with
+// `owner=native cycle: windows` for a query that never touched the machine. The native change is
+// EXACTLY TWO SITES and both are far outside the painting block (which starts at "Thin, square
+// screen-edge rails" and ends just before "emergency stop"):
+//   * `IsPassiveDesktopRead` — a new predicate next to `EnsureDesktopOwnership`, requiring the
+//     host-written `__passiveRead` mark, `__cycle` strictly false, `op == "windows"`, and the pure
+//     enumerating argument shape (no feedbackHwnd/inspectHwnd/appQuery);
+//   * the dispatcher call site, now `if (!IsPassiveDesktopRead(op, args)) EnsureDesktopOwnership(op);`
+//     — the existing ownership gate is unchanged and still runs for every other op.
+// Independently rechecked here: the painting region is byte-identical (same 12,389 UTF-8 bytes and
+// SHA-256 834e1db1…), and the two edits above are the only worker differences, so only the
+// non-painting digest moves. The live double-worker case and the static guard are covered by
+// build/test-passive-owner-native.mjs and build/test-passive-owner.mjs.
 const artStart = worker.indexOf('        // Thin, square screen-edge rails')
 const artEnd = worker.indexOf('\n    }\n\n    // ---------- emergency stop ----------', artStart)
 assert(artStart > 0 && artEnd > artStart, 'known contiguous presentation block')
+// THE PAINTING REGION ITSELF IS PINNED, not merely excluded from the digest below. A silent change
+// inside it would otherwise be invisible to this test, because the placeholder replaces exactly that
+// slice. Both the size and the hash are asserted, and the byte count doubles as a readable signal
+// (the same 12,389 UTF-8 bytes as the reviewed 3.0.0 and 3.1.0 sources).
+//
+// THE SIZE IS MEASURED IN UTF-8 BYTES, NOT IN STRING CHARACTERS. The block contains CJK comments, so
+// `paintingSource.length` counts UTF-16 code units (12,315) and would disagree with the byte size by
+// the extra bytes each non-ASCII character occupies. The reviewed figure — and the SHA-256 below,
+// which hashes the same UTF-8 encoding — are both byte measures.
+const paintingSource = worker.slice(artStart, artEnd)
+assert.equal(Buffer.byteLength(paintingSource, 'utf8'), 12389,
+  'the reviewed painting block is 12,389 UTF-8 bytes; a size change means the block moved or grew')
+assert.equal(createHash('sha256').update(paintingSource).digest('hex'),
+  '834e1db13ddb6edd3434ddc4200f3911a14a6f792338470b373c27b6e0ce0bfa',
+  'the painting block must stay byte-identical: verify the diff before updating this digest')
 const controlSource = (worker.slice(0, artStart) + '        /* VISUAL_PAINTING */\n' + worker.slice(artEnd))
   .replace('        [DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr hwnd, uint affinity);\n', '')
   .replace('            TryExcludeOverlayFromCapture(hwnd);\n', '')
 assert.equal(createHash('sha256').update(controlSource).digest('hex'),
-  "df483ded0880d842f3eefb63add98841dc4bf5d01c79ed9b9d4213bc69502b97",
+  "6b1983a1947cbd32a42d998fe68c5b0d98500c7530395f968242e2a5fa42c959",
   'painting changes preserve the reviewed control logic, timing and window interaction styles')
 assert(worker.includes('public static int HumanYieldAlpha(int tick)\n        { return 90 + (int)Math.Round(35 * (1 - Math.Cos((unchecked((uint)tick) % 2800) * 2 * Math.PI / 2800.0))); }'),
   'breathing timing inside painting region is unchanged')

@@ -707,17 +707,26 @@ const CHECKS = [
 
   // ------------------------------------------------------------------ the JS layer
   {
-    name: 'core signs user calls with __cycle and excludes internal cleanup, AFTER ...args',
+    name: 'core signs user calls with __cycle and excludes internal cleanup and passive reads, AFTER ...args',
     file: 'core',
     fn: (s) => {
-      if (!/const signed = \{ \.\.\.args, __cycle: context\?\.internalCleanup !== true, __kickoff: this\.kickoffRequired \}/.test(s)) return 'the __cycle signature is gone, includes internal cleanup, or is no longer stamped AFTER ...args'
+      // THE SIGNATURE, AS IT MUST READ NOW. `__cycle` is still stamped LAST (after `...args`), and it
+      // is still false for BOTH no-lighting authorities: internal cleanup and the passive read the
+      // `@` inventory uses. A plain user call still gets true, which is what opens a cycle.
+      if (!/const passive = context\?\.internalCleanup === true \|\| context\?\.passive === true/.test(s)) return 'the no-lighting authorities (internal cleanup and passive reads) are gone or no longer both consulted'
+      if (!/const signed = \{ \.\.\.args, __cycle: !passive, __kickoff: this\.kickoffRequired \}/.test(s)) return 'the __cycle signature is gone, does not exclude the no-lighting authorities, or is no longer stamped AFTER ...args'
       if (!/this\.inputContext\.run\(\{ internalCleanup: true \}/.test(s)) return 'internal cleanup does not identify its separate authority'
+      // The passive seam itself, and the fact that it stamps its own flag rather than borrowing the
+      // cleanup authority.
+      if (!/this\.inputContext\.run\(\{ passive: true \}/.test(s)) return 'the passive read does not identify its own authority'
       if (!/args: signed/.test(s)) return 'the signed args are not what gets written to the worker'
       return null
     },
     brks: [
-      [/const signed = \{ \.\.\.args, __cycle: context\?\.internalCleanup !== true, __kickoff: this\.kickoffRequired \}/, 'const signed = { __cycle: true, ...args }'],
+      [/const signed = \{ \.\.\.args, __cycle: !passive, __kickoff: this\.kickoffRequired \}/, 'const signed = { __cycle: true, ...args }'],
+      [/const passive = context\?\.internalCleanup === true \|\| context\?\.passive === true/, 'const passive = context?.internalCleanup === true'],
       [/this\.inputContext\.run\(\{ internalCleanup: true \}/, 'this.inputContext.run({ internalCleanup: false }'],
+      [/this\.inputContext\.run\(\{ passive: true \}/, 'this.inputContext.run({ passive: false }'],
     ],
   },
   {
