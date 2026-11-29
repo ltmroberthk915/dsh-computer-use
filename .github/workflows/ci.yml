@@ -30,7 +30,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/verify-package.mjs artifact/unpacked/package
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/check-behavior.mjs --package artifact/unpacked/package
+          # Install the packed tarball the way a consumer does, so its declared runtime
+          # dependencies (playwright-core, ws) exist in an install tree of their own.
+          $installRoot = Join-Path $env:GITHUB_WORKSPACE "artifact/installed"
+          $tarball = Join-Path $env:GITHUB_WORKSPACE (Join-Path "artifact" $packed[0].filename)
+          npm install --prefix $installRoot --no-save --no-package-lock --ignore-scripts --no-audit --no-fund $tarball
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $installedPackage = Join-Path $installRoot "node_modules/dsh-codex-style-computer-use"
+          node scripts/verify-package.mjs $installedPackage
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/check-behavior.mjs --package $installedPackage
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
