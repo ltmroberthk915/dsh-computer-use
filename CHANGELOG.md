@@ -1,3 +1,7 @@
+# 3.1.1
+
+Long desktop batch receipts now return a paged action summary. Request `receipt:"summary"` for shorter batches. Interrupted actions retain their original recovery checkpoint.
+
 # 3.1.0 — sidebar switch, quiet @ lookups, exact picker instructions
 
 3.1.0 is a small follow-up to 3.0.0: no new tool surface, four corrections found in acceptance.

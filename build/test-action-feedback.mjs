@@ -198,4 +198,75 @@ for (const shot of ['never', 'auto']) {
   check(r.value.actions[0].result.imageStatus === 'path-only' && r.value.actions[0].result.path && !r.value.actions[0].result.image, 'earlier explicit image path retained without claiming attachment')
   check(f.counts.saves.length === 0, 'a final UIA observation supersedes explicit captures before attachment')
 }
+// A large click receipt used to end halfway through JSON. Preserve every
+// original step for structured callers and page the model's text by index.
+{
+  const f = fixture(), actions = Array.from({ length: 45 }, () => ({ tool: 'computer_click', args: { at: '20,30' } }))
+  let clicks = 0
+  f.cu.click = async () => ({
+    x: 20, y: 30, actionHwnd: 123, receiver: 'Mirror (pid 42)', positionCorrections: 0,
+    focus: { hwnd: 123, title: 'Mirror', pid: 42, expected: 123, match: true, refocused: null },
+    effectVerified: false, verificationAvailable: true, verificationSource: 'click-neighborhood',
+    verificationRegion: { x: 0, y: 0, width: 340, height: 340 }, changedPct: ++clicks,
+    verificationNote: 'Sampled pixel difference only, not semantic verification. Inspect the expected result before replaying input.',
+    warning: 'Inspect the changed surface before choosing the next target.',
+  })
+  const input = { actions, feedback: 'none', shot: 'never' }
+  const small = await f.run('computer_batch', { ...input, actions: actions.slice(0, 2) })
+  assert.deepEqual(JSON.parse(small.content[0].text), small.value)
+  check(!small.value.actionsSnapshot && small.value.actions.length === 2, 'short default receipt stays inline')
+  const r = await f.run('computer_batch', input), shown = JSON.parse(r.content[0].text)
+  check(JSON.stringify(r.value.actions, null, 1).length > 30000 && r.value.actions.length === 45, 'original overflow and structured compatibility')
+  check(!shown.actions && shown.actionSummary.total === 45 && shown.actionSummary.returnedOk === 45, 'complete parseable large receipt')
+  assert.deepEqual(shown.actionSummary.signals.warning, { firstIndex: 0, count: 45, value: r.value.actions[0].result.warning })
+  const snapshot = shown.actionsSnapshot
+  const tail = await f.run('computer_state', { snapshot, offset: 44, limit: 1 })
+  assert.deepEqual(JSON.parse(tail.content[0].text).actions, r.value.actions.slice(44))
+  assert.deepEqual(tail.value.page.fields.actions, { total: 45, returned: 1, hasMore: false, nextOffset: null })
+  const firstPage = await f.run('computer_state', { snapshot, offset: 0, limit: 1 })
+  check(firstPage.value.page.fields.actions.nextOffset === 1, 'action pages advance')
+  await assert.rejects(f.defs.get('computer_state').execute({ snapshot }, { ...f.exec, agent: {} }), /OBSERVATION_UNAVAILABLE/)
+  await assert.rejects(f.run('computer_batch', { ...input, receipt: 'typo' }), /receipt must/)
+  check(clicks === 47 && !f.counts.shots && !f.counts.states, 'pagination and validation dispatch no desktop work')
+  const unscoped = await f.defs.get('computer_batch').execute({ ...input, actions: actions.slice(0, 1), receipt: 'summary' }, {})
+  check(unscoped.receiptFallback === 'full-inline' && !unscoped.actionsSnapshot && unscoped.actions.length === 1,
+    'no receipt enters a shared cache when the caller lacks an Agent identity')
+}
+{
+  const f = fixture(), wait = { tool: 'computer_wait', args: { mode: 'stable' } }, key = { tool: 'computer_key', args: { combo: 'enter' } }
+  f.cu.waitStable = async () => ({ stable: false, lastDiffPct: 0 })
+  let keys = 0
+  f.cu.key = async () => {
+    keys++
+    throw Object.assign(Error('Inspect interrupted input'), { code: 'HUMAN_REOBSERVE', outcome: 'unknown', continuation: { required: true } })
+  }
+  const r = await f.run('computer_batch', { actions: [wait, key, key], receipt: 'summary', feedback: 'none', shot: 'never' })
+  const receipt = JSON.parse(r.content[0].text), summary = receipt.actionSummary
+  check(!r.value.actions && summary.returnedOk === 1 && summary.notDispatched === 1, 'explicit summary distinguishes unknown from undispatched')
+  assert.deepEqual(summary.firstNonOk, { index: 1, tool: 'computer_key', code: 'HUMAN_REOBSERVE', outcome: 'unknown', reason: 'Inspect interrupted input' })
+  assert.deepEqual(summary.signals.stable, { firstIndex: 0, count: 1, value: false })
+  check(receipt.taskStatus === 'continuing' && receipt.continuation.resumeFromActionIndex === 1, 'handoff checkpoint survives compaction')
+  const original = await f.run('computer_state', { snapshot: receipt.actionsSnapshot, offset: 2, limit: 1 })
+  check(original.value.actions[0].outcome === 'not-dispatched' && keys === 1, 'deferred input is retained and never replayed')
+  f.cu.key = async () => { throw Object.assign(Error('Window changed'), { code: 'INPUT_TARGET_CHANGED', outcome: 'not-dispatched' }) }
+  const refusal = await f.run('computer_batch', { actions: [wait, key, key], receipt: 'summary', shot: 'never' })
+  check(refusal.value.actionSummary.firstNonOk.code === 'INPUT_TARGET_CHANGED' && refusal.value.actionSummary.notDispatched === 2 &&
+    !refusal.value.continuation, 'pre-input refusal and skipped suffix have no invented resume checkpoint')
+}
+{
+  const f = fixture()
+  const r = await f.run('computer_batch', { actions: [{ tool: 'computer_click', args: args.computer_click }, { tool: 'computer_state' }], receipt: 'summary' })
+  const summary = JSON.parse(r.content[0].text).actionSummary
+  check(summary.readbackIndex === 1 && summary.readback.result.uiaFlat[0].name === 'SUCCESS' && f.counts.states === 1, 'explicit final readback stays visible')
+  const shot = await f.run('computer_batch', { actions: [{ tool: 'computer_click', args: args.computer_click }], shot: 'always', receipt: 'summary' })
+  check(shot.content.filter(c => c.type === 'image').length === 1 && f.counts.shots === 1, 'summary keeps the single final image')
+}
+{
+  const f = fixture(), huge = 'x'.repeat(4 * 1024 * 1024 + 1)
+  Object.assign(f.receipt, { detail: huge })
+  const r = await f.run('computer_batch', { actions: [{ tool: 'computer_click', args: args.computer_click }], feedback: 'none', shot: 'never', receipt: 'summary' })
+  const inline = JSON.parse(r.content[0].text)
+  check(inline.receiptFallback === 'full-inline' && !inline.actionsSnapshot && inline.actions[0].result.detail === huge && f.counts.actions === 1,
+    'uncacheable receipt stays parseable and complete without retry')
+}
 console.log(JSON.stringify({ pass: true, checks, artifacts: root }))

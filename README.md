@@ -2,7 +2,7 @@
 
 [![开放插件市场](https://img.shields.io/endpoint?url=https%3A%2F%2Fdshopen.org%2Fbadge%2Fdsh-codex-style-computer-use.json)](https://dshopen.org/zh/plugins/dsh-codex-style-computer-use/)
 
-**Windows computer use, desktop automation and UI Automation plugin for DeepSeek Harness** · 3.1.0
+**Windows computer use, desktop automation and UI Automation plugin for DeepSeek Harness** · 3.1.1
 
 Operate your Windows desktop from DSH: read UI Automation (UIA) control trees, click / type / drag by verified numbered marks and read back to confirm; window screenshots, OCR text finding, batch actions and human handoff. Per-action approval by default; full-access sessions run under that grant and log to `policy.jsonl`. The interaction style is Codex-like — address controls by identity instead of guessing coordinates.
 
@@ -95,7 +95,7 @@ Search **computer-use** or **Codex-style** in the market. Look for repository **
 
 You can also read the full description and version history on the [DSH Open Market page](https://dshopen.org/plugins/dsh-codex-style-computer-use/) before installing from the built-in market.
 
-Alternatively, enter **`dsh-codex-style-computer-use`** in **Settings → Plugins → Add plugin** for the current stable channel, or **`dsh-codex-style-computer-use@3.1.0`** for the version described here. Enter the npm package spec directly. Your host may apply a waiting period to fresh versions; follow its indication. A newly added bundle can load live on supported hosts; check that its tools and skill appear. Restart from the tray when replacing a loaded version, when the client remains stale, or when DSH reports **restart-required**.
+Alternatively, enter **`dsh-codex-style-computer-use`** in **Settings → Plugins → Add plugin** for the current stable channel, or **`dsh-codex-style-computer-use@3.1.1`** for the version described here. Enter the npm package spec directly. Your host may apply a waiting period to fresh versions; follow its indication. A newly added bundle can load live on supported hosts; check that its tools and skill appear. Restart from the tray when replacing a loaded version, when the client remains stale, or when DSH reports **restart-required**.
 
 ### Releases less than 24 hours old
 

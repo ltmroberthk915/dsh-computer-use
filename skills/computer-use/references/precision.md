@@ -8,6 +8,8 @@ Identify target → activate → act → read back at a natural checkpoint. Use 
 
 computer_batch runs serially and stops subsequent steps on failed activation, error, cancellation or a brake. Its default shot:"auto" skips an extra image for pure observation or a final readback/screenshot, and after failure, cancellation or pause. Disabling actionFeedback also disables automatic batch observations; explicit shot:"always" still requests a screenshot, but never overrides cancellation, a brake or lost ownership. Use shot:"always" or "never" when the task justifies it. An action's ok reports its return status; assess the business result from the evidence.
 
+`feedback` controls automatic readback. For a repetitive batch, `receipt:"summary"` also reduces the action detail in the reply. `actionSummary` gives the total, returned-ok count, explicitly undispatched count, first non-ok step and warning or false-result counts with their first indexes. Indexes start at zero. A short final text readback stays inline. For a larger readback, use `readbackIndex`. To inspect the action at index 12, pass the returned `actionsSnapshot` to `computer_state {snapshot:"O…",offset:12,limit:1}`. This reads historical evidence for the same Agent. The snapshot uses bounded memory and can expire or be evicted. An oversized receipt uses the same paged view automatically. If the cache cannot retain the actions, `receiptFallback:"full-inline"` carries the full array.
+
 ### Kickoff: activate before the first screenshot
 
 Use an already-known live target, or computer_state {windows:true} to find it. Call computer_window {op:"activate", hwnd:...} and require activated:true. Activation already tries restore and foreground methods. If it fails, inspect the returned cause and choose a current target before input; do not loop blindly. Only then capture if pixels are needed. A UIA query or a relevant text read is an alternative observation, not an additional mandatory step.
@@ -157,12 +159,12 @@ is answered by the first one:
 
 ### Define the witness BEFORE you act
 
-Every action needs ONE cheap text signal that proves it worked — pick it first, then act:
+Before acting, identify what you can read to verify the intended result.
 
 - **save a row** → the section's anchor text flips to `完成` (UIA, zero pixels)
 - **follow an anchor / navigate** → the URL **hash** changes (`#4`) — read `Document.value`
 - **type** → `focus.match` plus the field's value
-- **any click** → `receiver` + `changedPct` (already in the result)
+- **open a menu** → read the expected menu label or inspect the visible menu. `receiver` identifies the window and `changedPct` measures only the sampled pixels. For an observed menu that opens away from the click, set its screen-pixel rectangle on the individual batch step, e.g. `{tool:"computer_click",args:{at:"300,120",verificationRegion:"200,600,200,100"}}`. A zero near the click leaves the menu state unknown.
 
 ### Mine the first shot properly
 
@@ -203,8 +205,7 @@ keyboard → re-anchor from a fresh text read → new screenshot`
   - When typing is rejected, fall back to the panel: `«` = year, `‹ ›` = month, then the day cell.
 - **A long value can LOOK empty**: the input scrolls horizontally, so `CFA一级` may render as
   `A一级` and a filled field can look blank. Verify with the field clipboard, never with a glance.
-- **Table rows have two modes**: a read-only display row, and an edit row. Clicking a display cell
-  does nothing (`changedPct: 0` is the tell) — click the row's **pencil** first.
+- **Table rows have two modes.** Find the row's pencil in display mode and verify that its edit fields appear after clicking it.
 - **A saved table may RE-SORT** (here: by date, descending), so "row 2" after the save is a
   different record. Identify rows by their VALUES, never by their row number.
 - **Ant dropdowns may render to the LEFT of the field**: a crop starting at the field's x shows only
@@ -217,9 +218,7 @@ keyboard → re-anchor from a fresh text read → new screenshot`
 
 ### Filling a table row (the batch pattern)
 
-One row = one `computer_batch`: **pencil → (click cell, type value) × N → save icon**. It is the
-single best use of batch: every step returns `focus.match` and `changedPct`, so the batch is also
-the witness, and a row costs one round trip instead of ten.
+One row can fit in one `computer_batch` when the edit controls have been identified. Open the row, fill its cells, save, then read the saved values or row status.
 
 - Dates and short values: type, then `Tab` (commits without opening a panel).
 - Long text: type, then verify with `Ctrl+A`/`Ctrl+C` on that field (its own clipboard).
