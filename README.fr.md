@@ -196,7 +196,7 @@ Les opérations à haut risque (fermer une fenêtre, `alt+f4`, `win+r` et simila
 | `actionFeedback` | `true` | observer automatiquement après les actions directes et les lots |
 | `actionFeedbackDetail` | `compact` | `compact`, `full` ou `none` ; le `feedback` d'un appel remplace ce défaut ; les preuves non mises en cache se replient sur une sortie complète directement dans la réponse |
 | `dryRun` | `false` | simuler les actionnements, journalisation uniquement |
-| `maxActionsPerMinute` | `60` | limite de débit d'actionnement au niveau du cœur |
+| `maxActionsPerMinute` | `72` | limite de débit d'actionnement au niveau du cœur |
 | `annotateMarks` | `true` | dessiner les cadres Set-of-Marks sur les captures d'écran |
 | `workerExe` | `""` | chemin explicite du worker ; vide = découverte automatique ou compilation |
 | `snapshotDir` | `""` | répertoire des captures d'écran ; vide = `$DSH_HOME/data/computer-use/shots` |

@@ -187,7 +187,7 @@ $CuDshInstall = Join-Path $env:LOCALAPPDATA 'Programs\DeepSeek Harness'
 | `actionFeedback` | `true` | الملاحظة التلقائية بعد الأفعال المباشرة والدفعات |
 | `actionFeedbackDetail` | `compact` | `compact` أو `full` أو `none`؛ ويتجاوز `feedback` في الاستدعاء هذه القيمة الافتراضية؛ وتُرجَع الأدلة غير المخزنة مؤقتًا إلى مخرجات كاملة ضمن الرد |
 | `dryRun` | `false` | محاكاة الأتمتة والتسجيل فقط |
-| `maxActionsPerMinute` | `60` | حدّ معدل الأتمتة على مستوى النواة |
+| `maxActionsPerMinute` | `72` | حدّ معدل الأتمتة على مستوى النواة |
 | `annotateMarks` | `true` | رسم مربّعات Set-of-Marks على لقطات الشاشة |
 | `workerExe` | `""` | مسار صريح للعامل؛ فارغ = اكتشاف تلقائي أو ترجمة |
 | `snapshotDir` | `""` | دليل لقطات الشاشة؛ فارغ = `$DSH_HOME/data/computer-use/shots` |

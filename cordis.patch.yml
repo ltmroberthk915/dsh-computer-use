@@ -19,5 +19,5 @@
       enabled: true
       automationMode: standard   # read-only | standard | autonomous | unrestricted
       dryRun: false
-      maxActionsPerMinute: 60
+      maxActionsPerMinute: 72
       annotateMarks: true

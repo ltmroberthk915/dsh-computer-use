@@ -187,7 +187,7 @@ Vorgänge mit hohem Risiko (ein Fenster schließen, `alt+f4`, `win+r` und Ähnli
 | `actionFeedback` | `true` | nach direkten Aktionen und Batches automatisch beobachten |
 | `actionFeedbackDetail` | `compact` | `compact`, `full` oder `none`; das `feedback` eines Aufrufs überschreibt diesen Standard; nicht zwischengespeicherte Belege fallen auf die vollständige Inline-Ausgabe zurück |
 | `dryRun` | `false` | Betätigungen simulieren, nur protokollieren |
-| `maxActionsPerMinute` | `60` | Ratenbegrenzung für Betätigungen auf Kernebene |
+| `maxActionsPerMinute` | `72` | Ratenbegrenzung für Betätigungen auf Kernebene |
 | `annotateMarks` | `true` | Set-of-Marks-Rahmen auf Screenshots zeichnen |
 | `workerExe` | `""` | expliziter Worker-Pfad; leer = automatische Ermittlung oder Kompilieren |
 | `snapshotDir` | `""` | Screenshot-Verzeichnis; leer = `$DSH_HOME/data/computer-use/shots` |

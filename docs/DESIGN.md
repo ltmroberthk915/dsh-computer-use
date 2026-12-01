@@ -169,7 +169,7 @@ observe(text-first) → [需要交互: marks] → act(by mark) → batch(3-7 步
 | 高危分类 | alt+f4 / win+r / win+l / del 族 / close 窗口 / 密码框输入 → **任何模式下都 ask** | OpenAI 三级 taxonomy 的本地化〔官方〕 |
 | 原则 | **"屏幕内容≠许可"** 写进 SKILL.md；consequential 动作（发送/删除/购买/权限/密码）必停 | OpenAI 原文模式 |
 | 物理层 | 角落急停（光标左上角=拒绝一切注入）+ 拖拽人机接管探测 | worker 级，模型无法绕过 |
-| 进程层 | `DSH_COMPUTER_USE_KILL=1` 拒启；`dryRun` 只记日志不注入；限速默认 60 动作/分钟 | env 开关 |
+| 进程层 | `DSH_COMPUTER_USE_KILL=1` 拒启；`dryRun` 只记日志不注入；限速默认 72 动作/分钟 | env 开关 |
 | 审计 | 全量 actuation JSONL（参数脱敏：type 文本只记长度）+ 截图存档目录 | `$DSH_HOME/data/computer-use/audit.jsonl` |
 | 密码框 | type 前查 UIA `IsPassword`，命中即拒绝（除非显式 allowPassword，且策略层仍 ask） | 自研，借 UIA 属性 |
 | 已知边界 | **UIPI**：非管理员 worker 驱不动提权窗口且**静默失败**（SendInput 返回 0 无 GetLastError 线索）〔MSDN〕——文档明示，不尝试提权 | 与 Astra 相同限制 |

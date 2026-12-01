@@ -17,6 +17,18 @@ function transport (handler) {
 }
 async function test (name, body) { await body(); cases.push(name) }
 
+await test('the default rolling window admits 72 actions and reopens when an action expires', async () => {
+  const { cu, writes } = transport((request, reply) => reply(request, { delivered: true }))
+  assert.deepEqual(cu.rateLimit, { max: 72, windowMs: 60_000 })
+  for (let i = 0; i < 72; i++) await cu.actuate('click', { x: 1, y: 1 })
+  await assert.rejects(cu.actuate('click', { x: 1, y: 1 }),
+    error => error.code === 'RATE_LIMITED' && error.outcome === 'not-dispatched')
+  assert.equal(writes.length, 72)
+  cu.rateWindow[0] -= 60_000
+  await cu.actuate('click', { x: 1, y: 1 })
+  assert.equal(writes.length, 73)
+})
+
 await test('dead handoff state cannot wait on a dead worker or replay input', async () => {
   const { cu, writes } = transport()
   cu.cooperation = { phase: 'waiting', active: true, revision: 7 }

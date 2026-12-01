@@ -1,3 +1,7 @@
+# 3.1.2
+
+The default desktop input limit rises from 60 to 72 actions in a rolling 60-second window. Existing profiles with an explicit `maxActionsPerMinute` keep their configured limit.
+
 # 3.1.1
 
 Long desktop batch receipts now return a paged action summary. Request `receipt:"summary"` for shorter batches. Interrupted actions retain their original recovery checkpoint.

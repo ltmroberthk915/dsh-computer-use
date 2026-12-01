@@ -187,7 +187,7 @@ $CuDshInstall = Join-Path $env:LOCALAPPDATA 'Programs\DeepSeek Harness'
 | `actionFeedback` | `true` | مشاهده خودکار پس از اقدام‌های مستقیم و دسته‌ها |
 | `actionFeedbackDetail` | `compact` | `compact`، `full` یا `none`؛ `feedback` یک فراخوانی این پیش‌فرض را بازنویسی می‌کند؛ شواهد بدون حافظه پنهان به خروجی کامل درون‌خطی برمی‌گردند |
 | `dryRun` | `false` | شبیه‌سازی اقدام‌ها، فقط ثبت |
-| `maxActionsPerMinute` | `60` | محدودیت نرخ اقدام در سطح هسته |
+| `maxActionsPerMinute` | `72` | محدودیت نرخ اقدام در سطح هسته |
 | `annotateMarks` | `true` | رسم کادرهای Set-of-Marks روی عکس‌های صفحه |
 | `workerExe` | `""` | مسیر صریح worker؛ خالی = کشف خودکار یا کامپایل |
 | `snapshotDir` | `""` | پوشه عکس‌های صفحه؛ خالی = `$DSH_HOME/data/computer-use/shots` |

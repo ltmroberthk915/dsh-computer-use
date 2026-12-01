@@ -187,7 +187,7 @@ Operações de alto risco (fechar uma janela, `alt+f4`, `win+r` e similares) per
 | `actionFeedback` | `true` | observa automaticamente após ações diretas e lotes |
 | `actionFeedbackDetail` | `compact` | `compact`, `full` ou `none`; o `feedback` de uma chamada substitui este padrão; evidências não armazenadas em cache recorrem à saída completa embutida |
 | `dryRun` | `false` | simula atuações, apenas registra |
-| `maxActionsPerMinute` | `60` | limite de taxa de atuação no nível do núcleo |
+| `maxActionsPerMinute` | `72` | limite de taxa de atuação no nível do núcleo |
 | `annotateMarks` | `true` | desenha caixas Set-of-Marks nas capturas de tela |
 | `workerExe` | `""` | caminho explícito do worker; vazio = descoberta automática ou compilação |
 | `snapshotDir` | `""` | diretório de capturas de tela; vazio = `$DSH_HOME/data/computer-use/shots` |

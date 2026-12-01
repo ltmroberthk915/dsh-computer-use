@@ -200,7 +200,7 @@ $CuDshInstall = Join-Path $env:LOCALAPPDATA 'Programs\DeepSeek Harness'
 | `actionFeedback` | `true` | автоматически наблюдать после прямых действий и пакетов |
 | `actionFeedbackDetail` | `compact` | `compact`, `full` или `none`; `feedback` в вызове переопределяет это значение; незакэшированные доказательства возвращаются полностью прямо в ответе |
 | `dryRun` | `false` | имитировать воздействия, только записывать в журнал |
-| `maxActionsPerMinute` | `60` | ограничение частоты воздействий на уровне ядра |
+| `maxActionsPerMinute` | `72` | ограничение частоты воздействий на уровне ядра |
 | `annotateMarks` | `true` | рисовать рамки Set-of-Marks на снимках экрана |
 | `workerExe` | `""` | явный путь к воркеру; пусто = автопоиск или компиляция |
 | `snapshotDir` | `""` | каталог снимков экрана; пусто = `$DSH_HOME/data/computer-use/shots` |

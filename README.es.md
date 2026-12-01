@@ -204,7 +204,7 @@ de contraseña se detectan mediante `IsPassword` de UI Automation y se rechazan 
 | `actionFeedback` | `true` | observar automáticamente después de acciones directas y lotes |
 | `actionFeedbackDetail` | `compact` | `compact`, `full` o `none`; el `feedback` de una llamada anula este valor predeterminado; la evidencia no almacenada en caché recurre a la salida completa en línea |
 | `dryRun` | `false` | simular actuaciones, solo registrar |
-| `maxActionsPerMinute` | `60` | límite de frecuencia de actuación a nivel del núcleo |
+| `maxActionsPerMinute` | `72` | límite de frecuencia de actuación a nivel del núcleo |
 | `annotateMarks` | `true` | dibujar cajas Set-of-Marks en las capturas de pantalla |
 | `workerExe` | `""` | ruta explícita del worker; vacío = autodescubrir o compilar |
 | `snapshotDir` | `""` | directorio de capturas de pantalla; vacío = `$DSH_HOME/data/computer-use/shots` |
