@@ -1,3 +1,7 @@
+# 3.1.3
+
+The native desktop worker now releases its input state and exits automatically when its owning turn ends.
+
 # 3.1.2
 
 The default desktop input limit rises from 60 to 72 actions in a rolling 60-second window. Existing profiles with an explicit `maxActionsPerMinute` keep their configured limit.

@@ -78,4 +78,27 @@ for (const event of ['turn-end', 'idle']) {
   assert.deepEqual(f.calls, [])
   assert.equal(f.gate.ownerSessionKey(), 'new-session'); assert.equal(f.gate.state(), 'open'); checks++
 }
+{
+  const f = await lifecycleFixture()
+  f.cu.cooperation.active = true
+  f.lifecycle.completeTurn(f.session)
+  f.lifecycle.onNewWork(f.claimOf(f.exec))
+  f.cu.cooperation.active = false
+  assert.equal(f.lifecycle.settle(), null)
+  assert.equal(f.gate.state(), 'open'); assert.deepEqual(f.calls, []); checks++
+}
+{
+  let first = true
+  const f = await lifecycleFixture({ calm: async ({ cu }) => {
+    if (!first) return { released: true }
+    first = false
+    cu.cooperation.active = true
+    return { released: false, cooperation: { active: true } }
+  } })
+  assert.equal((await f.lifecycle.completeTurn(f.session)).released, false)
+  assert.equal(f.gate.state(), 'open')
+  f.cu.cooperation.active = false
+  assert.equal((await f.lifecycle.settle()).released, true)
+  assert.deepEqual(f.calls, ['calm', 'calm']); checks++
+}
 console.log(`ok test-turnend-rootagent — ${checks} owner, pause/question, in-flight and release-race cases`)

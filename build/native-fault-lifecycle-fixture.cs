@@ -32,9 +32,20 @@ static class NativeFaultLifecycleFixture {
    Emit("ready",new {acquired=acquired,owned=Owned,sends=sends,generation=Program.WorkerGeneration});
    if(args[0]=="hold"){
     string command=Console.ReadLine();
+    if(command=="finish"){
+     int code=(int)Call("FinishResident");
+     Emit("finished",new {code=code,owned=Owned,lease=Program.DesktopOwned,sends=sends});
+    }
     if(command=="release"){
      Program.ReleaseDesktopOwnership();Check(Program.DesktopOwned,"lease cannot release while accepted down remains");
-     uint released=Program.ReleaseOwnedInputs();Program.ReleaseDesktopOwnership();
+     var sender=Program.InputSender;
+     Program.InputSender=inputs=>0;
+     Check(!Panic.TryEndCycle() && Program.DesktopOwned && Program.OwnedInputCount==1,
+       "failed key release must retain the worker and desktop lease");
+     Program.InputSender=sender;
+     int before=Owned;
+     Check(Panic.TryEndCycle(),"cycle completed after input release recovered");
+     int released=before-Owned;
      Emit("released",new {released=released,owned=Owned,lease=Program.DesktopOwned,sends=sends});
     }
    }

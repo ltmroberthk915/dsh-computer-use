@@ -1656,11 +1656,14 @@ namespace DshComputerUse.Worker
             lock (SyncLock)
             {
                 if (_engaged || _stopped || PauseRequested || ExitRequested) return false;
+                if (HumanActive) return false;
+                Program.ReleaseOwnedInputs();
+                if (Program.OwnedInputCount != 0) return false;
                 _controlsReleased = true;
                 CycleLit = false;
                 Disarm(); Glow.Kill();
-                Program.ReleaseOwnedInputs(); Program.ReleaseDesktopOwnership();
-                return true;
+                Program.ReleaseDesktopOwnership();
+                return !Program.DesktopOwned;
             }
         }
 
@@ -3630,6 +3633,7 @@ namespace DshComputerUse.Worker
             }
         }
         static readonly Dictionary<string, INPUT> OwnedUps = new Dictionary<string, INPUT>();
+        public static int OwnedInputCount { get { lock (InputLock) { return OwnedUps.Count; } } }
         static readonly ConcurrentDictionary<int, bool> CancelledRequests = new ConcurrentDictionary<int, bool>();
         static long _cancelGeneration;
         public static void InvalidateActiveInput() { Interlocked.Increment(ref _cancelGeneration); }
@@ -4182,7 +4186,8 @@ namespace DshComputerUse.Worker
                         } catch { /* Main loop reports malformed requests in the normal format. */ }
                         requests.Add(incoming);
                     }
-                } finally { requests.CompleteAdding(); }
+                } catch (IOException) { /* The hosting process closed its pipe. */ }
+                finally { requests.CompleteAdding(); }
             });
             reader.IsBackground = true; reader.Name = "dsh-input-reader"; reader.Start();
             foreach (string line in requests.GetConsumingEnumerable())
@@ -4204,9 +4209,19 @@ namespace DshComputerUse.Worker
                 // restart can. Echoing the request id removes that failure mode completely.
                 resp["id"] = RequestId(line, id);
                 AuditActuation(line, resp);
-                WriteLine(Json.Serialize(resp));
+                try { WriteLine(Json.Serialize(resp)); }
+                catch (IOException) { break; } // Host exited while this response was in flight.
             }
-            return 0;
+            return FinishResident();
+        }
+
+        static int FinishResident()
+        {
+            ReleaseOwnedInputs();
+            ReleaseDesktopOwnership();
+            if (OwnedInputCount == 0 && !DesktopOwned) return 0;
+            AuditRecord("SHUTDOWN-UNCONFIRMED", "ownedInputCount=" + OwnedInputCount + "; desktopOwned=" + DesktopOwned);
+            return 1;
         }
 
         static object RequestId(string line, int fallback)
@@ -4469,8 +4484,10 @@ namespace DshComputerUse.Worker
                 // border can never claim the machine is still being driven after control stopped.
                 case "calm":
                     if (!Panic.TryEndCycle())
-                        return Ok(Dict("released", false, "reason", "A manual pause or question still owns this cycle; its brake and ownership were preserved."));
-                    return Ok(Dict("released", true, "indicator", "off", "hard", true));
+                        return Ok(Dict("released", false, "reason", "A pause, question, handoff, pending control transition or unreleased input still owns this cycle.",
+                            "ownedInputCount", Program.OwnedInputCount, "desktopOwned", Program.DesktopOwned, "cooperation", Panic.CooperationState()));
+                    return Ok(Dict("released", true, "indicator", "off", "hard", true,
+                        "ownedInputCount", Program.OwnedInputCount, "desktopOwned", Program.DesktopOwned));
                 case "focus": return Ok(FocusReport(a, GetB(a, "refocus", false)));
                 case "frameSig": return Ok(FrameSigOp(a));
                 // `source=agent` (not "unknown"): this op exists ONLY for the agent's own `stop`, and a
@@ -4499,7 +4516,7 @@ namespace DshComputerUse.Worker
                 case "selectRange": FailsafeCheck(a); return Ok(SelectRange(a));
                 case "shiftClick": FailsafeCheck(a); return Ok(ShiftClick(a));
                 case "calibrate": FailsafeCheck(a); return Ok(Calibrate(a));
-                case "abort": Environment.Exit(0); return Ok(null);
+                case "abort": Environment.Exit(FinishResident()); return Ok(null);
                 default: return Err("unknown op: " + op);
             }
         }

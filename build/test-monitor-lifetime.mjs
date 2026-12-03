@@ -180,7 +180,8 @@ const CHECKS = [
       const end = sliceRange(s, 'public static bool TryEndCycle()', CS_END)
       if (!end) return 'guarded cycle-ending method is missing'
       const required = ['lock (SyncLock)', 'if (_engaged || _stopped || PauseRequested || ExitRequested) return false;',
-        'CycleLit = false;', 'Disarm();', 'Glow.Kill();', 'Program.ReleaseOwnedInputs();', 'Program.ReleaseDesktopOwnership();']
+        'if (HumanActive) return false;', 'Program.ReleaseOwnedInputs();', 'if (Program.OwnedInputCount != 0) return false;',
+        'CycleLit = false;', 'Disarm();', 'Glow.Kill();', 'Program.ReleaseDesktopOwnership();', 'return !Program.DesktopOwned;']
       let at = -1
       for (const token of required) { const next = end.text.indexOf(token, at + 1); if (next < 0) return `cycle ending loses ordered boundary: ${token}`; at = next }
       return null

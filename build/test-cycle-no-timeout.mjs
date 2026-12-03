@@ -142,7 +142,20 @@ for (const legacy of [600000, 1, 0]) {
   await settle()
   assert.equal(h.gate.state(), 'ended'); assert.equal(h.state.lit, false)
 }
-// Q during a long approval wait is still terminal and a late R must not wake the owner.
+// Delayed completion and cancellation from a previous turn in the same chat.
+{
+  const h = harness(0), event = h.handlers.get('session/event')
+  event('A', { type: 'turn/start', data: { turn: 30 } })
+  await h.run()
+  event('A', { type: 'turn/start', data: { turn: 31 } })
+  await h.run()
+  for (const kind of ['completed', 'aborted']) event('A', { type: 'turn/end', data: { turn: 30, reason: { kind } } })
+  await settle()
+  assert.equal(h.gate.state(), 'open'); assert.equal(h.state.calls.includes('calm'), false)
+  event('A', { type: 'turn/end', data: { turn: 31, reason: { kind: 'completed' } } })
+  await settle(); assert.equal(h.gate.state(), 'ended')
+}
+// Physical Q during a long approval wait is terminal.
 {
   const h = harness(600000); await h.run(); h.state.policy = 'ask'; h.pre()
   h.event('exit'); h.advance(366 * 86400000); h.event('resume'); await settle()

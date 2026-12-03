@@ -107,7 +107,7 @@ const reviewed = new Set([
   // child desktop, test-private STOP/EXITED/OWNER/AUDIT); uia-tool-contract drives only the
   // registered tool bodies against a recording core and starts no worker or window.
   'uia-feature', 'uia-public-smoke', 'uia-tool-contract',
-  'window-screenshot',
+  'window-screenshot', 'worker-retirement',
 ].map(name => `test-${name}.mjs`))
 const files = fs.readdirSync(path.join(root, 'build')).filter(name => /^test-.+\.mjs$/.test(name)).sort()
 const unreviewed = files.filter(name => !reviewed.has(name) && !excluded[name])

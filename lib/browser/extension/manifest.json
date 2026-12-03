@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "DSH Computer Use Browser",
-  "version": "3.1.2",
+  "version": "3.1.3",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA66PnaLnW5rXpi81/TDzCJOtQ1gEbDZJnYIovY4s2tZn6BYvzRTI7Q1W6vyWObl6i3xyilCuSabyMBJPV4lXYlbwTjf9mazT0jC9pd29Y0Qy4techPumFtMHtRvezCYmUj17NhviSckWbIMzRPuUFiWs3yMatQ6Lzw8jOHYBK7cr6wKgWXDYwg6fYZ9kc6PyOiT9KN1tkkshjaPmI+OBVdq/YLuQ78/k6MKhzDrd+lf05qgVxzTbjq7/FQGX5BeI6LLpVvCcLriwnPHn2RrwGcF7bg8+RNGenQjmPucBQ3wlS1MlJJyeUESrhU5NP6MFpMN1XmPG+AK7EUH0iyFfQWwIDAQAB",
   "minimum_chrome_version": "125",
   "description": "Connect existing Chrome and Edge tabs to DeepSeek Harness locally. Only tabs you reference are controlled.",

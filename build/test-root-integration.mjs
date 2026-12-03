@@ -8,6 +8,7 @@ import { EventEmitter } from 'node:events'
 import { ComputerUse } from '../lib/core/index.js'
 import { registerTools } from '../lib/tools.js'
 import { createCycleGate } from '../lib/cycle.js'
+import { createCycleLifecycle } from '../lib/cycle-lifecycle.js'
 import { installAudit } from '../lib/audit.js'
 
 const plugin = fs.readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8')
@@ -15,8 +16,10 @@ const start = plugin.indexOf('  const ensureCycle = async (exec) => {')
 const end = plugin.indexOf('  const lifecycle = createCycleLifecycle(', start)
 assert(start >= 0 && end > start, 'complete production opener must be extractable')
 const opener = plugin.slice(start, end)
-const disposer = plugin.match(/const disposer = \(\) => \{[^\r\n]+\}/)?.[0]
-assert(disposer, 'production disposer must be extractable')
+const disposeStart = plugin.indexOf('    const disposer = () => {')
+const disposeEnd = plugin.indexOf('    return disposer', disposeStart)
+assert(disposeStart >= 0 && disposeEnd > disposeStart, 'production disposer must be extractable')
+const disposer = plugin.slice(disposeStart, disposeEnd)
 const tick = () => new Promise(resolve => setImmediate(resolve))
 const cases = []
 
@@ -37,9 +40,10 @@ async function opening (kind, source = opener) {
     first = false
     return new Promise(resolve => { startup = resolve })
   }
-  const make = new Function('cu', 'gate', 'claimOf', 'callOwners', 'bus', 'exitedLatch', 'brakeLatch', 'exitRecordText', 'log',
+  const make = new Function('cu', 'gate', 'claimOf', 'callOwners', 'bus', 'exitedLatch', 'brakeLatch', 'exitRecordText', 'log', 'lifecycle',
     `${source}; return ensureCycle`)
-  const ensureCycle = make(cu, gate, claimOf, callOwners, {}, () => cu.exited, () => false, () => 'old EXIT record', { warn () {}, info () {} })
+  const lifecycle = createCycleLifecycle({ gate, cu, claimOf, owner: () => exec, paused: () => cu.stopped, inFlight: () => 0 })
+  const ensureCycle = make(cu, gate, claimOf, callOwners, {}, () => cu.exited, () => false, () => 'old EXIT record', { warn () {}, info () {} }, lifecycle)
   registerTools({ ctx: { tools: { register: definition => definitions.set(definition.name, definition) } }, cu,
     config: { actionFeedback: false }, defineTool: x => x, ensureCycle, hooks: {
       contextOf: value => { const owner = callOwners.get(value); return { cycleId: owner.cycleId, ...owner.claim } },
@@ -91,7 +95,8 @@ async function shutdown (source = disposer) {
     const detach = installAudit(cu, { root: dir })
     const pending = cu.actuate('key', { combo: 'enter' }); pending.catch(() => {})
     await tick()
-    const dispose = new Function('detachAudit', 'cu', `${source}; return disposer`)(detach, cu)
+    const dispose = new Function('detachAudit', 'cu', 'gate', 'inFlight', 'pausedOrAsking', 'log', `${source}; return disposer`)(
+      detach, cu, createCycleGate(), 1, () => cu.stopped, { warn: assert.fail })
     await dispose()
     await assert.rejects(pending, error => error.code === 'worker-exited')
     assert.equal(rows.length, 1)
@@ -104,9 +109,11 @@ async function shutdown (source = disposer) {
 }
 {
   const { audit, detached } = await shutdown()
-  assert.deepEqual(audit.map(row => row.phase), ['started', 'settled'])
-  assert.equal(audit[0].attemptId, audit[1].attemptId)
-  assert.equal(audit[1].outcome, 'unknown'); assert.equal(audit[1].code, 'worker-exited')
+  const actions = audit.filter(row => row.phase)
+  assert.deepEqual(actions.map(row => row.phase), ['started', 'settled'])
+  assert.equal(actions[0].attemptId, actions[1].attemptId)
+  assert.equal(actions[1].outcome, 'unknown'); assert.equal(actions[1].code, 'worker-exited')
+  assert.deepEqual(audit.filter(row => row.event === 'worker-lifecycle').map(row => row.outcome), ['unload-requested', 'exited'])
   assert(detached, 'listeners detach only after settlement')
   cases.push('asynchronous worker exit persists settlement before audit detaches')
 }

@@ -95,7 +95,9 @@ const controlSource = (worker.slice(0, artStart) + '        /* VISUAL_PAINTING *
   .replace('        [DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr hwnd, uint affinity);\n', '')
   .replace('            TryExcludeOverlayFromCapture(hwnd);\n', '')
 assert.equal(createHash('sha256').update(controlSource).digest('hex'),
-  "6b1983a1947cbd32a42d998fe68c5b0d98500c7530395f968242e2a5fa42c959",
+  // 2026-12-04: cycle release, pipe EOF and abort check owned input and the lease.
+  // test-native-fault-lifecycle covers failure, recovery and resident shutdown.
+  "43c63ec4ac7b0a49217fc82d1088f05b2aca40c66e2fac64e0bc9e38f4e49998",
   'painting changes preserve the reviewed control logic, timing and window interaction styles')
 assert(worker.includes('public static int HumanYieldAlpha(int tick)\n        { return 90 + (int)Math.Round(35 * (1 - Math.Cos((unchecked((uint)tick) % 2800) * 2 * Math.PI / 2800.0))); }'),
   'breathing timing inside painting region is unchanged')

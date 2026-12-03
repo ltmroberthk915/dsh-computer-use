@@ -81,4 +81,16 @@ async function fixture () {
   await assert.rejects(pending, /superseded cleanup/)
   assert.equal(checks, 2); assert.equal(writes, 0); passed++
 }
+{
+  const f = await fixture()
+  f.cu.cooperation = { active: true }
+  assert.equal(f.cleanup.request('owner cancelled during handoff'), null)
+  assert.equal(f.calls(), 0)
+  f.cu.cooperation.active = false
+  assert.equal(f.cleanup.resumePending(), true)
+  await Promise.resolve()
+  assert.equal(f.calls(), 1)
+  f.done(); await Promise.resolve(); await Promise.resolve(); await Promise.resolve()
+  assert.equal(f.gate.state(), 'ended'); passed++
+}
 console.log(`ok test-terminal-cleanup — ${passed} cases: reserved cancellation/disposal, paused recovery, terminal qualification, Q/startup stale-cleanup races`)

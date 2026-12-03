@@ -136,6 +136,7 @@ async function ensureCycleBehaviour (indexSrc) {
     "import os from 'node:os'",
     "import path from 'node:path'",
     `import { createCycleGate, agentKeyOf } from ${JSON.stringify(pathToFileURL(path.join(LIBDIR, 'cycle.js')).href)}`,
+    `import { createCycleLifecycle } from ${JSON.stringify(pathToFileURL(path.join(LIBDIR, 'cycle-lifecycle.js')).href)}`,
     'export function make ({ cu, log, exec }) {',
     "  const sessionKey = (s) => (!s ? null : (typeof s === 'string' ? s : (s.id || s.sessionId || s.key || null)))",
     // The machine's mailbox: bound to the cycle OWNER, never to whoever called last (integration bug).
@@ -147,6 +148,7 @@ async function ensureCycleBehaviour (indexSrc) {
     brake,
     exitText,
     claimOf,
+    '  const lifecycle = createCycleLifecycle({ gate, cu, claimOf, owner: () => exec, paused: () => cu.stopped, inFlight: () => 0 })',
     opener,
     '  return {',
     '    ensureCycle,',
