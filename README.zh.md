@@ -2,7 +2,25 @@
 
 [![开放插件市场](https://img.shields.io/endpoint?url=https%3A%2F%2Fdshopen.org%2Fbadge%2Fdsh-codex-style-computer-use.json)](https://dshopen.org/zh/plugins/dsh-codex-style-computer-use/)
 
-**Windows 电脑操作、电脑控制与桌面自动化插件 · DeepSeek Harness** · 3.1.3
+**Windows 电脑操作、电脑控制与桌面自动化插件 · DeepSeek Harness** · 4.0.6
+
+4.0.6 随包提供可选的 [Windows 后台控制助手构建材料](build/windows-foreground/README.md)，与已配置的 4.0.5 助手兼容。
+
+4.0.5 增加前台采样。配套的 Windows 助手基于 DSH 0.3.0-rc.1 源码，支持向已核验的按钮与编辑框发送后台通知。助手需用 Windows 提供方的 helperPath 单独配置，单独安装扩展只提供采样功能。
+
+4.0.4 在官方应用选择未确认时，阻止同一轮重试选择或改走本地桌面工具。仍可停止和释放控制。下一轮可重新申请。
+
+4.0.3 在签收规程时返回当前智能体可用的入口。直接加载技能和调用激活工具都会收到相同的操作指引。
+
+4.0.2 按当前智能体可用的官方入口提供操作指引，普通应用优先通过官方入口选窗、读取、操作、回读。手册单独说明何时使用本地 HWND 流程。应用授权和安全检查保持不变。
+
+4.0.1 增加官方 CUA 的急停保护。暂停和退出会阻断排队的读取，丢弃迟到的成功结果，配对释放仍然可用。诊断暂停只允许持有者观察。
+
+4.0.0 在 Windows 上优先使用 DSH 自带的 `@deepseek-ai/dsh-cua-bundle`。请在同一个桌面配置中启用官方组件和本插件。通过 `computer_ctrl {action:"backend"}` 查看当前智能体能用的入口和最近一次操作回执。应用授权、窗口定位、后台输入和实时预览交给官方。精确目标、标号、OCR、批处理、接管和浏览器标签继续使用扩展工具。MCP 独立运行。某次操作结果不明时，先重新观察，系统不会自动改走另一条路径重做。
+
+升级时保留原安装包和已启用插件清单，以便回退。
+
+本版已适配 DSH 0.3.0-rc.1。辅助进程使用自己的工作目录。读取前台控件时会核对窗口和进程，控件消失会标注缺失，密码或保密属性未知的字段不返回值。输入前会检查用户最近的键鼠活动。
 
 让 DSH 的 agent 直接操作你的 Windows 桌面：用 UI Automation（UIA）读控件树，按编号标记精确点击、输入、拖拽并回读验证；支持窗口截图、OCR 找字、批量操作与人工接管。默认逐次审批，完全权限会话按授权执行并记入 `policy.jsonl`。交互风格是 Codex 式的——按控件身份寻址，而不是猜坐标。
 
@@ -90,7 +108,7 @@
 
 也可以在 [DSH Open Market 插件页](https://dshopen.org/zh/plugins/dsh-codex-style-computer-use/) 查看完整介绍与版本列表，再回到 DSH 内置市场安装。
 
-也可在 **设置 → 插件 → 添加插件** 输入 **`dsh-codex-style-computer-use`**，安装当前正式频道；要体验本页描述的 3.1.3，输入 **`dsh-codex-style-computer-use@3.1.3`**。这里填 npm 包名即可。宿主可能对新版本设置等待期，以界面提示为准。首次新增 bundle 可在支持的宿主中热加载；确认工具与 skill 已出现即可使用。替换已经加载的版本、客户端界面未刷新或界面提示 **restart-required / 需要重启** 时，从托盘完整退出 DSH 并重新打开。
+公开版可在 **设置 → 插件 → 添加插件** 输入 **`dsh-codex-style-computer-use`** 安装。替换已经加载的版本、客户端界面未刷新或界面提示 **restart-required / 需要重启** 时，从托盘完整退出 DSH 并重新打开。
 
 ### 发布未满 24 小时
 

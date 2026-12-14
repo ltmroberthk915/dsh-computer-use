@@ -1,9 +1,23 @@
 ---
 name: computer-use
-description: Operate Windows apps with computer_* mouse, keyboard, screenshots and UIA tools when the task needs the visible desktop. Use existing task authorization and verify outcomes at natural checkpoints.
+description: Operate Windows apps through DSH's built-in CUA and computer_* tools for verified UIA targets, screenshots, OCR and batches. Verify effects before continuing.
 ---
 
 # Windows computer use
+
+## 4.0 Windows routing
+
+For live pointing, use the official window's `mouseMove` with system input off and check the result. A marked screenshot cannot demonstrate live movement. A Windows control can take foreground even when the operation used window messages. For background work check `computer_ctrl {action:"backend"}` after each write. Its `last.foreground` reports samples only. Preview startup may activate a window before the action. Even `foregroundChanged=false` or `background-sampled` cannot guarantee uninterrupted background operation. Report `already-foreground`, `became-foreground` or `foreground-observed` accurately without assigning a cause. If foreground was observed and background operation was required, only read back the result and stop. Never repeat the write or switch focus back without consent.
+
+If the user only needs to know whether an app is running, answer from current discovery results when sufficient. Do not request window access just to check presence. When selecting an app, explain the approval once and make one selection request. If the host reports an app selection aborted before dispatch, timed out, denied or unconfirmed, stop for this turn. Do not switch to local access or retry the selection. Report only what was requested and any blocker.
+
+Read the receipt below before selecting or driving an app. Check the current Agent’s `backend` in the acknowledgement receipt or via `computer_ctrl {action:"backend"}`. For an ordinary Windows application with `primary:"dsh-cua"`, start and finish on the official route returned in `entry`. An accessible button is a normal official action. The local HWND workflow further down applies only when using the specialist tools.
+
+1. For `cua_run_code`, use its supplied `cua` object. For `cua`, follow the host's bridge initialization instructions. Discover the intended app with `cua.findApps` or `cua.listApps`. Match its identity before `cua.getApp(id)` and respect all approvals. Reuse a valid authorized app object within its scope.
+2. Match the intended window in `await app.getWindows()`. Obtain `app.getWindow(windowId)` and read `await win.getAccessibilityTree({details:true})`. Avoid global window enumeration, activation and local screenshots as prerequisites for this route.
+3. Use the unique observed element on that window, for example `await win.click(elementId)`. Read back the change on the same window and release control at the end of the desktop block. Leave system input off unless separately authorized. DSH owns the live preview and pointer for these calls.
+
+Use `computer_*` for OCR, marks, guarded targets, exact scroll, batch feedback and handoff. BrowserSkill still owns cited tabs. Use the protected local debug workflow for DSH itself. Treat a denial or stop as final. Never use another tool to circumvent a denial. A returned action needs a readback. When the outcome is uncertain, inspect the actual state before deciding whether any further action is needed. Do not replay a command automatically. Re-observe after takeover or a switch between providers. Pair down/up in the same Agent, release held inputs in finally, then release control.
 
 Read this entry before driving. The skill gate requires this receipt once per session:
 
@@ -39,6 +53,8 @@ When in doubt, release: reacquiring the lease is cheap, while a lit border and a
 The plugin also has a deterministic backstop: after a non-desktop top-level tool starts, if no `computer_*` call starts within **100 seconds**, it releases the lease automatically (`leaveDesktopGraceMs`; 0 disables). `hold` does not extend this timer. A release is not an error: call `computer_state` again before driving; old marks and cached observations are stale. A `run_code`-only host is covered by this block rule, not by the timer; if you dispatch desktop work through `run_code`, release at the same boundary yourself.
 
 ## Start, act, verify
+
+The following HWND and UIA procedures are for the local `computer_*` route. Use them for an explicitly requested local operation, a missing official capability, or a host without an official entry. If the user requires the official route and it is unavailable, report that limitation and stop. A denial, an interruption or an uncertain result never authorizes a fallback.
 
 On a multi-display desktop, keep the task in its existing work window. Inspect `computer_state {hwnd}` for the work area, owned popups and nine sampled pixel receivers. If a required popup opens on another screen, identify its owner and use `computer_window {op:"move", hwnd:popup, workHwnd:parent}`. Check `contained:true`, then activate the popup and observe it again. The same call leaves an already contained window in place. For a covered window, query its controls by hwnd. Pixel samples describe only the sampled positions.
 
@@ -95,6 +111,8 @@ Input uses screen pixels; for image point (u,v): `x = region.x + u * region.widt
 `capturedAt` is native capture time and `ts` is response construction; never apply DPI or browser zoom twice. `settled:true` only means sampled pixels were quiet, not that a resize/navigation finished — capture again after a known geometry change. For a narrow drag handle use fresh geometry or a tight crop and hover with `computer_move`; `expectCursor:"resize-ew"` applies only to that recognized shape. CSS `col-resize`/`row-resize` and custom cursors can report `classification:"unrecognized", shape:"unknown"`, which proves neither hit nor miss: confirm with current geometry and hit-testing, then omit the check while keeping `hwnd`. `cursorCheck.status:"not-requested"` is not a successful check, and hit-testing never identifies a DOM selector. Compare fresh geometry/images before claiming a drag worked; after two misses, remeasure or change method.
 
 ## Focus and recovery
+
+When `uiaIssue` or `STALE_SNAPSHOT` appears, refresh the window list and reselect the intended target. A partial tree or `hasUnreadableElements` preserves readable controls but cannot prove absence or uniqueness. Refresh or inspect the window screenshot before continuing. Protected fields and fields of unknown sensitivity withhold text values. Never replay a possible write after an interruption.
 
 Keyboard input goes to the FOREGROUND window: target the field, inspect focus/receiver, then type. The worker reasserts the last activated/clicked target; a missing target or failed refocus refuses keyboard input. Verify the resulting value, especially after clearing — a matching focus report does not prove the right business field changed.
 

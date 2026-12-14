@@ -61,7 +61,7 @@ try {
 
   // Every expected case must be present: a silently missing case is a failure, never a pass.
   const expected = [
-    'actions-editor-selectable', 'actions-password-no-selectText', 'actions-readonly-no-setValue',
+    'actions-editor-selectable', 'actions-password-no-selectText', 'password-value-withheld', 'actions-readonly-no-setValue',
     'actions-disabled-no-invoke', 'actions-disabled-no-focus', 'actions-nosroll-axis',
     'actions-leaf-node-no-expand-collapse', 'actions-expand-collapse-state-filtered',
     'actions-clearable-single-allows-remove', 'actions-required-single-no-remove',

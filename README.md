@@ -2,7 +2,25 @@
 
 [![开放插件市场](https://img.shields.io/endpoint?url=https%3A%2F%2Fdshopen.org%2Fbadge%2Fdsh-codex-style-computer-use.json)](https://dshopen.org/zh/plugins/dsh-codex-style-computer-use/)
 
-**Windows computer use, desktop automation and UI Automation plugin for DeepSeek Harness** · 3.1.3
+**Windows computer use, desktop automation and UI Automation plugin for DeepSeek Harness** · 4.0.6
+
+Version 4.0.6 ships the optional Windows [helper build kit](build/windows-foreground/README.md). The existing 4.0.5 helper remains compatible.
+
+Version 4.0.5 reports foreground samples around Windows actions. The companion Windows helper built from the DSH 0.3.0-rc.1 source adds background notifications for supported buttons and edit fields. Install it separately with the Windows provider helperPath option. The extension alone does not replace the native helper.
+
+Version 4.0.4 blocks a second application selection and local desktop access for the same turn if official application access is left unconfirmed. Safety controls remain available.
+
+Version 4.0.3 includes the current Agent’s backend in the skill receipt. The first-turn reminder follows the same route, including after a direct skill load.
+
+Version 4.0.2 gives the Agent instructions specific to the available official entry. It separates the local HWND workflow from normal application selection, inspection, action and readback. App grants and safety checks are unchanged.
+
+Version 4.0.1 cancels pending CUA observations on a human pause or exit and discards results arriving after interruption. Diagnostic observations are owner-scoped. Paired input releases remain available.
+
+This release targets DSH Desktop 0.3.0-rc.1 on Windows. Enable the built-in `@deepseek-ai/dsh-cua-bundle` together with this extension. Keep the DSH app-consent prompts and the original helper available for rollback. Check `computer_ctrl {action:"backend"}` in the current Agent. When available, use the official bridge or `cua_run_code` for application selection, background actions and preview. Keep `computer_*` for verified targets, numbered marks, OCR, batch operations and handoff. MCP runs independently. The extension never retries a failed Windows action on another backend.
+
+Keep the old tarball and previous list of enabled bundles when changing versions.
+
+This local Windows build isolates helper working directories during updates, pins foreground reads to one window and process, and reports incomplete trees. It withholds protected or unclassified field values and checks recent physical activity before sending input.
 
 Operate your Windows desktop from DSH: read UI Automation (UIA) control trees, click / type / drag by verified numbered marks and read back to confirm; window screenshots, OCR text finding, batch actions and human handoff. Per-action approval by default; full-access sessions run under that grant and log to `policy.jsonl`. The interaction style is Codex-like — address controls by identity instead of guessing coordinates.
 
@@ -95,7 +113,7 @@ Search **computer-use** or **Codex-style** in the market. Look for repository **
 
 You can also read the full description and version history on the [DSH Open Market page](https://dshopen.org/plugins/dsh-codex-style-computer-use/) before installing from the built-in market.
 
-Alternatively, enter **`dsh-codex-style-computer-use`** in **Settings → Plugins → Add plugin** for the current stable channel, or **`dsh-codex-style-computer-use@3.1.3`** for the version described here. Enter the npm package spec directly. Your host may apply a waiting period to fresh versions; follow its indication. A newly added bundle can load live on supported hosts; check that its tools and skill appear. Restart from the tray when replacing a loaded version, when the client remains stale, or when DSH reports **restart-required**.
+For the public channel, enter **`dsh-codex-style-computer-use`** in **Settings → Plugins → Add plugin**. Restart from the tray when replacing a loaded version, when the client remains stale, or when DSH reports **restart-required**.
 
 ### Releases less than 24 hours old
 

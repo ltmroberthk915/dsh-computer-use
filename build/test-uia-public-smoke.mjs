@@ -93,6 +93,17 @@ try {
   const closeAll = async () => { try { await cu.call('exit', { why: 'smoke finished' }) } catch {} try { await cu.kill() } catch {} }
 
   try {
+    await assert.rejects(cu.call('uia', { hwnd: state.hwnd, expectPid: -1 }),
+      error => error.code === 'STALE_SNAPSHOT' && error.outcome === 'not-dispatched')
+    const protectedField = await run('uia', { hwnd: state.hwnd, id: 'passwordBox', targets: true, actions: true })
+    const secret = protectedField.elements.find(element => element.automationId === 'passwordBox')
+    assert.equal(secret.isPassword, true)
+    assert.equal(secret.valueStatus, 'protected-or-unknown')
+    assert(!Object.hasOwn(secret, 'value') && !secret.actions.includes('setValue'))
+    assert(secret.target)
+    await assert.rejects(cu.call('uiaAct', { target: secret.target, action: 'setValue', value: 'fixture' }),
+      /setValue is unavailable on protected/)
+    record('public-protected-value-and-window-identity', true, {})
     // ---- the public query with per-control actions -------------------------------------------
     const query = await run('uia', { hwnd: state.hwnd, id: 'scrollFixture', actions: true, targets: true, limit: 5 })
     const scroll = (query.elements || query.flat || []).find(element => element.automationId === 'scrollFixture')

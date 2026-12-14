@@ -65,6 +65,18 @@ namespace DshComputerUse.Worker
         bool enabled, acting, seen;
         string phase = "idle", lastKind = "none";
         long first, last, revision, burst, stateSeq;
+        long lastKeyboard = -1;
+        // Hook events have already excluded our own injected input and pointer jitter.
+        // Count only the part of the quiet interval not covered by the visible cue.
+        public int QuietRemaining(long now, bool activation)
+        {
+            lock (sync) {
+                long delay = seen ? 500 - Math.Max(0, now - last) : 0;
+                if (activation && lastKeyboard >= 0)
+                    delay = Math.Max(delay, 1000 - Math.Max(0, now - lastKeyboard));
+                return (int)Math.Max(0, delay);
+            }
+        }
         int reconciledReleases;
         public string Phase { get { lock (sync) { return phase; } } }
         public long Revision { get { lock (sync) { return revision; } } }
@@ -121,6 +133,7 @@ namespace DshComputerUse.Worker
                     releasedSamples.Remove(key); injectedTouched.Remove(key);
                 }
                 seen = true; last = now;
+                if (key > 6) lastKeyboard = now;
                 if (!enabled || (phase == "idle" && !acting)) return;
                 revision++;
                 if (phase == "idle" || !continued) Start(now);
@@ -2463,6 +2476,8 @@ namespace DshComputerUse.Worker
         public static long HumanRevision { get { return Handoff.Revision; } }
         public static bool HumanHolds(int vk) { return Handoff.Held(vk); }
         public static long InputEpoch { get { return Interlocked.Read(ref _physicalInputEpoch); } }
+        public static int InputGapRemaining(bool activation)
+        { return Handoff.QuietRemaining(HumanClock.ElapsedMilliseconds, activation); }
         public static object CooperationState()
         {
             var state = (Dictionary<string, object>)Handoff.Snapshot(HumanClock.ElapsedMilliseconds);
@@ -2924,7 +2939,9 @@ namespace DshComputerUse.Worker
             // human ended (Ctrl+Alt+Q) and it must not answer while a brake is up.
             "launch",
             // "focusField" clicks a field: it drives the machine exactly like a click.
-            "focusField"
+            "focusField",
+            // A DSH action can follow this reservation. Both brake and exit must reject it.
+            "cuaPrepare"
         };
 
         static readonly HashSet<string> ReadOnlyOps = new HashSet<string> {
@@ -3577,7 +3594,7 @@ namespace DshComputerUse.Worker
         static readonly HashSet<string> ActOps = new HashSet<string>
         {
             "move", "click", "drag", "scroll", "key", "type", "clipWrite",
-            "activate", "windowOp", "calibrate", "selectRange", "uiaAct"
+            "activate", "windowOp", "calibrate", "selectRange", "uiaAct", "cuaPrepare"
         };
         static readonly object InputLock = new object();
         static readonly DesktopOwnershipLease DesktopLease = new DesktopOwnershipLease(DesktopOwnershipLease.DefaultPath());
@@ -3651,7 +3668,11 @@ namespace DshComputerUse.Worker
         const int ReannounceGraceMs = 5000;
         static int _noReannounceUntil;
         static bool InReannounceGrace()
-        { return unchecked(_noReannounceUntil - Environment.TickCount) > 0; }
+        {
+            int deadline = _noReannounceUntil;
+            int remaining = unchecked(deadline - Environment.TickCount);
+            return deadline != 0 && remaining > 0 && remaining <= ReannounceGraceMs;
+        }
         static void ExtendReannounceGrace()
         { _noReannounceUntil = unchecked(Environment.TickCount + ReannounceGraceMs); }
         /** Ends the continuity window. Called when the hands-off state itself ends (cycle release,
@@ -3780,6 +3801,27 @@ namespace DshComputerUse.Worker
                 Panic.EndActuation();
             }
         }
+        static void RequireUnchangedInput()
+        {
+            if (_announcedInputEpoch == Panic.InputEpoch) return;
+            _lastAnnouncedSeries = null;
+            ResetReannounceGrace();
+            throw InputInterrupted("HUMAN_REOBSERVE", "The user changed the desktop between actions. Obtain fresh target evidence and continue without replaying completed input.");
+        }
+        static void WaitForQuietInput(string op, long epoch, IntPtr foreground)
+        {
+            bool activation = op == "activate" || op == "launch" || op == "windowOp" || op == "focus";
+            var timer = Stopwatch.StartNew();
+            while (true) {
+                Panic.Check(op); CheckHumanInput();
+                int remaining = Panic.InputGapRemaining(activation);
+                if (epoch != Panic.InputEpoch || foreground != PreparationForeground() ||
+                    (remaining > 0 && timer.ElapsedMilliseconds >= 1000))
+                    throw InputInterrupted("HUMAN_REOBSERVE", "Input or focus changed during preparation. No action was dispatched. Read the current target and continue.");
+                if (remaining == 0) return;
+                Thread.Sleep(Math.Min(remaining, 20));
+            }
+        }
         static void PrepareActuation(string op, Dictionary<string, object> request)
         {
             object raw;
@@ -3788,17 +3830,15 @@ namespace DshComputerUse.Worker
             if (!string.IsNullOrEmpty(series) && series == _lastAnnouncedSeries &&
                 _announcedHumanRevision == Panic.HumanRevision)
             {
-                if (_announcedInputEpoch != Panic.InputEpoch)
-                    throw InputInterrupted("HUMAN_REOBSERVE", "The user changed the desktop between batch steps. Obtain fresh target evidence and continue the remaining task without replaying completed input.");
-                _preparedInputEpoch = Panic.InputEpoch; return;
+                RequireUnchangedInput();
+                _preparedInputEpoch = _announcedInputEpoch; return;
             }
             // Inside the sliding grace the sequence is still in progress: no countdown of any
             // duration, but a desktop change still refuses (the human may have taken over).
             if (InReannounceGrace())
             {
-                if (_announcedInputEpoch != Panic.InputEpoch)
-                    throw InputInterrupted("HUMAN_REOBSERVE", "The user changed the desktop between actions. Obtain fresh target evidence and continue the remaining task without replaying completed input.");
-                _preparedInputEpoch = Panic.InputEpoch; return;
+                RequireUnchangedInput();
+                _preparedInputEpoch = _announcedInputEpoch; return;
             }
             Panic.Check(op); CheckHumanInput();
             long inputEpoch = Panic.InputEpoch;
@@ -3821,9 +3861,8 @@ namespace DshComputerUse.Worker
                     int remaining = Glow.PreparationMs - (int)timer.ElapsedMilliseconds;
                     Thread.Sleep(remaining > 0 ? Math.Min(25, remaining) : 10);
                 }
-                Panic.Check(op); CheckHumanInput();
-                if (inputEpoch != Panic.InputEpoch || foreground != PreparationForeground())
-                    throw InputInterrupted("HUMAN_REOBSERVE", "The user changed the desktop during the preparation cue. No action was dispatched. Preserve the task, obtain fresh target evidence, and continue the authorized task immediately; this is not cancellation or abandonment.");
+                WaitForQuietInput(op == "cuaPrepare" && args != null && GetB(args, "activation", false)
+                    ? "activate" : op, inputEpoch, foreground);
                 _lastAnnouncedSeries = series; _announcedHumanRevision = Panic.HumanRevision;
                 _announcedInputEpoch = _preparedInputEpoch = inputEpoch;
                 ExtendReannounceGrace();
@@ -4348,6 +4387,16 @@ namespace DshComputerUse.Worker
                 // ①). The old one-shot `ask` op — which HELD this single-threaded op loop for the
                 // whole 60 s window and could be killed by a caller timeout while still holding the
                 // brake — is gone, and G1 asserts that no `case "ask"` comes back.
+                // The official provider performs the operation. Only claim the shared
+                // lease, arm the emergency controls and present the usual warning here.
+                // A selection may open a DSH consent dialog. Keep the human free to
+                // answer it, while the manual brake and exit hooks remain armed.
+                case "cuaPrepare":
+                    Panic.Check(op); CheckHumanInput();
+                    if (!DesktopOwned || !Panic.CycleLit || _preparedInputEpoch != Panic.InputEpoch)
+                        throw InputInterrupted("HUMAN_REOBSERVE", "Control changed before the CUA operation.");
+                    SceneControl.SetHolding(!GetB(a, "selection", false));
+                    return Ok(Dict("ready", true, "desktopOwned", DesktopOwned, "inputEpoch", Panic.InputEpoch));
                 case "beginAsk": return Ok(BeginAskOp(a));
                 case "endAsk": return Ok(EndAskOp(a));
                 case "exit": return Ok(ExitOp(a));
@@ -8305,6 +8354,27 @@ namespace DshComputerUse.Worker
             // element owns a pixel; use the point probe for occlusion/hit testing.
         }
 
+        // With ignoreDefaultValue=true an unsupported IsPassword property stays
+        // unknown. Neither the point probe nor a full traversal may read its value.
+        static bool? UiPassword(AutomationElement element)
+        {
+            object flag = element.GetCurrentPropertyValue(AutomationElement.IsPasswordProperty, true);
+            return flag is bool ? (bool?)flag : null;
+        }
+        internal static void ReadPublicValue(Dictionary<string, object> row, bool? password, Func<string> read)
+        {
+            // null is an explicit identity component for non-text providers (e.g. scroll panes).
+            row["isPassword"] = password;
+            if (password != false) {
+                object patterns;
+                if (password == true || (row.TryGetValue("patterns", out patterns) &&
+                    patterns is List<string> && ((List<string>)patterns).Contains("Value")))
+                    row["valueStatus"] = "protected-or-unknown";
+                return;
+            }
+            string value = read();
+            if (value != null) row["value"] = value;
+        }
         static Dictionary<string, object> ElemDict(AutomationElement e)
         {
             Dictionary<string, object> d = new Dictionary<string, object>();
@@ -8326,7 +8396,8 @@ namespace DshComputerUse.Worker
             try { d["automationId"] = e.Current.AutomationId; } catch { }
             try { d["className"] = e.Current.ClassName; } catch { }
             try { d["runtimeId"] = String.Join(".", e.GetRuntimeId()); d["pid"] = e.Current.ProcessId; } catch { }
-            try { d["isPassword"] = e.Current.IsPassword; } catch { }
+            bool? password = null;
+            try { password = UiPassword(e); } catch { }
             try
             {
                 List<string> pats = new List<string>();
@@ -8341,8 +8412,10 @@ namespace DshComputerUse.Worker
             catch { }
             try
             {
-                object vp;
-                if (e.TryGetCurrentPattern(ValuePattern.Pattern, out vp)) d["value"] = ((ValuePattern)vp).Current.Value;
+                ReadPublicValue(d, password, delegate {
+                    object vp;
+                    return e.TryGetCurrentPattern(ValuePattern.Pattern, out vp) ? ((ValuePattern)vp).Current.Value : null;
+                });
             }
             catch { }
             return d;
@@ -8369,7 +8442,7 @@ namespace DshComputerUse.Worker
             bool focusable = BudgetBool(budget, delegate { return e.Current.IsKeyboardFocusable; }, false);
             // Unknown password state is treated AS a password and unknown read-only state AS
             // read-only: a capability list must never advertise what it could not confirm.
-            bool password = BudgetBool(budget, delegate { return e.Current.IsPassword; }, true);
+            bool password = BudgetBool(budget, delegate { return UiPassword(e) != false; }, true);
 
             if (BudgetPattern(budget, e, InvokePattern.Pattern) != null && enabled) add("invoke");
             if (BudgetPattern(budget, e, TogglePattern.Pattern) != null && enabled) add("toggle");
@@ -8467,12 +8540,12 @@ namespace DshComputerUse.Worker
             object pattern = BudgetPattern(budget, e, ValuePattern.Pattern);
             if (pattern != null && enabled) {
                 bool readOnly = BudgetBool(budget, delegate { return ((ValuePattern)pattern).Current.IsReadOnly; }, true);
-                if (!readOnly) add("setValue");
+                if (!readOnly && !password) add("setValue");
             } else {
                 pattern = BudgetPattern(budget, e, RangeValuePattern.Pattern);
                 if (pattern != null && enabled) {
                     bool readOnly = BudgetBool(budget, delegate { return ((RangeValuePattern)pattern).Current.IsReadOnly; }, true);
-                    if (!readOnly) add("setValue");
+                    if (!readOnly && !password) add("setValue");
                 }
             }
 
@@ -8645,7 +8718,13 @@ namespace DshComputerUse.Worker
             readonly long started;
             readonly List<string> reasons = new List<string>();
             public readonly int BudgetMs;
-            public int Calls, Scanned;
+            public int Calls, Scanned, UnreadableNodes, IncompleteChildLists;
+            public bool HasUnreadableElements { get { return UnreadableNodes > 0 || IncompleteChildLists > 0 || reasons.Contains("provider-error"); } }
+            public void Missing(bool childList)
+            {
+                if (childList) IncompleteChildLists++; else UnreadableNodes++;
+                Mark(childList ? "incomplete-child-list" : "unreadable-element");
+            }
             public long MaxCallMs;
             public UiReadBudget(int budgetMs, Func<long> now)
             { BudgetMs = Math.Max(100, Math.Min(5000, budgetMs)); clock = now; started = now(); }
@@ -8669,6 +8748,7 @@ namespace DshComputerUse.Worker
                 return Dict("budgetMs", BudgetMs, "elapsedMs", ElapsedMs, "maxNodes", maxNodes, "depth", depth,
                     "scanned", Scanned, "providerCalls", Calls, "maxCallMs", MaxCallMs,
                     "truncatedReasons", reasons.ToArray(), "singleCallInterruptible", false,
+                    "unreadableNodes", UnreadableNodes, "incompleteChildLists", IncompleteChildLists,
                     "note", "Soft traversal budget checked between provider calls; one synchronous UIA/COM call can exceed it. A partial result cannot prove absence or uniqueness.");
             }
         }
@@ -8735,8 +8815,15 @@ namespace DshComputerUse.Worker
                             }
                             if (!budget.Continue()) return found;
                             if (level < depth) queue.Enqueue(new KeyValuePair<T, int>(node, level));
-                            else if (budget.Read(delegate { return firstChild(node); }) != null) budget.Mark("depth");
+                            else {
+                                try { if (budget.Read(delegate { return firstChild(node); }) != null) budget.Mark("depth"); }
+                                catch (ElementNotAvailableException) { budget.Missing(true); }
+                            }
                         } catch (UiBudgetStop) { return found; }
+                        catch (ElementNotAvailableException) {
+                            if (segment.Value < 0) throw;
+                            budget.Missing(false);
+                        }
                         catch { budget.Mark("provider-error"); }
                         if (segment.Value < 0) break;
                         if (budget.Scanned >= maxNodes) { budget.Mark("max-nodes"); return found; }
@@ -8745,6 +8832,10 @@ namespace DshComputerUse.Worker
                     }
                 }
                 catch (UiBudgetStop) { break; }
+                catch (ElementNotAvailableException) {
+                    if (segment.Value < 0) throw StaleUiSnapshot();
+                    budget.Missing(true);
+                }
                 catch { budget.Mark("provider-error"); }
             }
             if (queue.Count > 0) budget.Mark(budget.Scanned >= maxNodes ? "max-nodes" : "pending-nodes");
@@ -8756,16 +8847,18 @@ namespace DshComputerUse.Worker
         {
             var d = new Dictionary<string, object>();
             string name = "", role = ""; System.Windows.Rect? bounds = null; bool? offscreen = null;
-            try { name = budget.Read(delegate { return e.Current.Name; }) ?? ""; } catch (UiBudgetStop) { throw; } catch { budget.Mark("provider-error"); }
-            try { ControlType ct = budget.Read(delegate { return e.Current.ControlType; }); if (ct != null) role = ct.ProgrammaticName.Replace("ControlType.", ""); } catch (UiBudgetStop) { throw; } catch { budget.Mark("provider-error"); }
+            try { name = budget.Read(delegate { return e.Current.Name; }) ?? ""; } catch (UiBudgetStop) { throw; } catch (ElementNotAvailableException) { throw; } catch { budget.Mark("provider-error"); }
+            try { ControlType ct = budget.Read(delegate { return e.Current.ControlType; }); if (ct != null) role = ct.ProgrammaticName.Replace("ControlType.", ""); } catch (UiBudgetStop) { throw; } catch (ElementNotAvailableException) { throw; } catch { budget.Mark("provider-error"); }
             d["name"] = name.Length > 160 ? name.Substring(0, 160) : name; d["role"] = role;
-            try { bounds = budget.Read(delegate { return e.Current.BoundingRectangle; }); } catch (UiBudgetStop) { throw; } catch { budget.Mark("provider-error"); }
-            try { offscreen = budget.Read(delegate { return e.Current.IsOffscreen; }); } catch (UiBudgetStop) { throw; } catch { budget.Mark("provider-error"); }
+            try { bounds = budget.Read(delegate { return e.Current.BoundingRectangle; }); } catch (UiBudgetStop) { throw; } catch (ElementNotAvailableException) { throw; } catch { budget.Mark("provider-error"); }
+            try { offscreen = budget.Read(delegate { return e.Current.IsOffscreen; }); } catch (UiBudgetStop) { throw; } catch (ElementNotAvailableException) { throw; } catch { budget.Mark("provider-error"); }
             AddUiGeometry(d, bounds, offscreen, new Rectangle(Native.GetSystemMetrics(Native.SM_XVIRTUALSCREEN), Native.GetSystemMetrics(Native.SM_YVIRTUALSCREEN), Native.GetSystemMetrics(Native.SM_CXVIRTUALSCREEN), Native.GetSystemMetrics(Native.SM_CYVIRTUALSCREEN)));
-            try { d["automationId"] = budget.Read(delegate { return e.Current.AutomationId; }); } catch (UiBudgetStop) { throw; } catch { budget.Mark("provider-error"); }
-            try { d["className"] = budget.Read(delegate { return e.Current.ClassName; }); } catch (UiBudgetStop) { throw; } catch { budget.Mark("provider-error"); }
-            try { d["runtimeId"] = String.Join(".", budget.Read(delegate { return e.GetRuntimeId(); })); d["pid"] = budget.Read(delegate { return e.Current.ProcessId; }); } catch (UiBudgetStop) { throw; } catch { budget.Mark("provider-error"); }
-            try { d["isPassword"] = budget.Read(delegate { return e.Current.IsPassword; }); } catch (UiBudgetStop) { throw; } catch { budget.Mark("provider-error"); }
+            try { d["automationId"] = budget.Read(delegate { return e.Current.AutomationId; }); } catch (UiBudgetStop) { throw; } catch (ElementNotAvailableException) { throw; } catch { budget.Mark("provider-error"); }
+            try { d["className"] = budget.Read(delegate { return e.Current.ClassName; }); } catch (UiBudgetStop) { throw; } catch (ElementNotAvailableException) { throw; } catch { budget.Mark("provider-error"); }
+            try { d["runtimeId"] = String.Join(".", budget.Read(delegate { return e.GetRuntimeId(); })); d["pid"] = budget.Read(delegate { return e.Current.ProcessId; }); } catch (UiBudgetStop) { throw; } catch (ElementNotAvailableException) { throw; } catch { budget.Mark("provider-error"); }
+            bool? password = null;
+            try { password = budget.Read(delegate { return UiPassword(e); }); }
+            catch (UiBudgetStop) { throw; } catch (ElementNotAvailableException) { throw; } catch { budget.Mark("provider-error"); }
             try {
                 var patterns = new List<string>();
                 foreach (AutomationPattern pattern in budget.Read(delegate { return e.GetSupportedPatterns(); })) {
@@ -8773,11 +8866,13 @@ namespace DshComputerUse.Worker
                     if (text.Length > 0) patterns.Add(text);
                 }
                 d["patterns"] = patterns;
-            } catch (UiBudgetStop) { throw; } catch { budget.Mark("provider-error"); }
+            } catch (UiBudgetStop) { throw; } catch (ElementNotAvailableException) { throw; } catch { budget.Mark("provider-error"); }
             try {
-                object value = budget.Read(delegate { object p; return e.TryGetCurrentPattern(ValuePattern.Pattern, out p) ? p : null; });
-                if (value != null) d["value"] = budget.Read(delegate { return ((ValuePattern)value).Current.Value; });
-            } catch (UiBudgetStop) { throw; } catch { budget.Mark("provider-error"); }
+                ReadPublicValue(d, password, delegate {
+                    object value = budget.Read(delegate { object p; return e.TryGetCurrentPattern(ValuePattern.Pattern, out p) ? p : null; });
+                    return value == null ? null : budget.Read(delegate { return ((ValuePattern)value).Current.Value; });
+                });
+            } catch (UiBudgetStop) { throw; } catch (ElementNotAvailableException) { throw; } catch { budget.Mark("provider-error"); }
             return d;
         }
 
@@ -8825,6 +8920,17 @@ namespace DshComputerUse.Worker
             return result;
         }
 
+        static Exception StaleUiSnapshot()
+        {
+            var ex = new Exception("STALE_SNAPSHOT: window, focus or accessibility root changed. Read the window again before acting.");
+            ex.Data["code"] = "STALE_SNAPSHOT"; ex.Data["outcome"] = "not-dispatched";
+            return ex;
+        }
+        static void CheckUiWindow(IntPtr root, uint pid, bool foreground)
+        {
+            if (pid == 0 || !Native.IsWindow(root) || PidOf(root) != pid ||
+                (foreground && Native.GetForegroundWindow() != root)) throw StaleUiSnapshot();
+        }
         static Dictionary<string, object> Uia(Dictionary<string, object> a)
         {
             if (GetB(a, "focused", false)) return FocusedText(new IntPtr(GetI(a, "hwnd", 0)));
@@ -8835,10 +8941,19 @@ namespace DshComputerUse.Worker
             ValidateUiQueryScope(root != IntPtr.Zero, query, anchored, maxDepth, maxNodes);
             if (root == IntPtr.Zero) root = Native.GetForegroundWindow();
             if (root == IntPtr.Zero) throw new Exception("UIA_SCOPE_REQUIRED: no foreground window; specify hwnd");
+            uint pid = PidOf(root);
+            bool foreground = GetB(a, "requireForeground", false);
+            if (a.ContainsKey("expectPid") && GetI(a, "expectPid", 0) != pid) throw StaleUiSnapshot();
+            CheckUiWindow(root, pid, foreground);
             UiReadBudget budget = NewUiBudget(a);
             AutomationElement rootEl;
             try { rootEl = UiQueryRoot(a, root, budget); }
-            catch (UiBudgetStop) { return Dict("flat", new List<object>(), "count", 0, "scanned", 0, "truncated", true, "budget", budget.Report(maxNodes, maxDepth), "hwnd", root.ToInt64(), "pid", PidOf(root)); }
+            catch (ElementNotAvailableException) { throw StaleUiSnapshot(); }
+            catch (UiBudgetStop) {
+                CheckUiWindow(root, pid, foreground);
+                return Dict("flat", new List<object>(), "count", 0, "scanned", 0, "truncated", true, "budget", budget.Report(maxNodes, maxDepth), "hwnd", root.ToInt64(), "pid", pid);
+            }
+            if (rootEl == null) throw StaleUiSnapshot();
             if (query)
             {
                 List<object> selected = new List<object>();
@@ -8870,6 +8985,7 @@ namespace DshComputerUse.Worker
                                 item["target"] = RememberUiTarget(match, root, witness, evidenceRoot, ancestorCache, item, budget);
                             }
                             catch (UiBudgetStop) { item["targetUnavailable"] = true; }
+                            catch (ElementNotAvailableException) { throw; }
                             catch { item["targetUnavailable"] = true; }
                         }
                         selected.Add(item);
@@ -8878,16 +8994,19 @@ namespace DshComputerUse.Worker
                     delegate(AutomationElement element) { return TreeWalker.RawViewWalker.GetFirstChild(element, selectorCache); },
                     delegate(AutomationElement element) { return TreeWalker.RawViewWalker.GetNextSibling(element, selectorCache); });
                 if (witness != null && witness != UiWindowWitness(root)) throw new Exception("TARGET_STALE: window changed during observation; retry the query");
+                CheckUiWindow(root, pid, foreground);
                 return Dict("flat", selected, "count", selected.Count, "scanned", budget.Scanned, "truncated", budget.Truncated,
-                    "hwnd", root.ToInt64(), "pid", PidOf(root), "budget", budget.Report(maxNodes, maxDepth));
+                    "hasUnreadableElements", budget.HasUnreadableElements, "hwnd", root.ToInt64(), "pid", pid, "budget", budget.Report(maxNodes, maxDepth));
             }
             List<object> flat = new List<object>();
             UiWalkBounded(rootEl, maxDepth, maxNodes, maxNodes + 1, budget,
                 delegate(AutomationElement element) { flat.Add(ElemDictBudgeted(element, budget)); return false; },
                 delegate(AutomationElement element) { return TreeWalker.RawViewWalker.GetFirstChild(element); },
                 delegate(AutomationElement element) { return TreeWalker.RawViewWalker.GetNextSibling(element); });
+            CheckUiWindow(root, pid, foreground);
             return Dict("root", flat.Count > 0 ? flat[0] : null, "flat", flat, "count", flat.Count,
-                "truncated", budget.Truncated, "budget", budget.Report(maxNodes, maxDepth), "hwnd", root.ToInt64(), "pid", PidOf(root));
+                "hasUnreadableElements", budget.HasUnreadableElements,
+                "truncated", budget.Truncated, "budget", budget.Report(maxNodes, maxDepth), "hwnd", root.ToInt64(), "pid", pid);
         }
 
         // Observed native identities are private to this worker, bounded, and never reconstructed
@@ -9216,7 +9335,7 @@ namespace DshComputerUse.Worker
                     }
                     break;
                 case "selectText":
-                    if (found.Current.IsPassword) throw new Exception("selectText is unavailable on password controls");
+                    if (UiPassword(found) != false) throw new Exception("selectText is unavailable on protected or unknown controls");
                     if (found.TryGetCurrentPattern(TextPattern.Pattern, out pat)) {
                         string selectionType = GetS(a, "selectionType", "select");
                         if (selectionType != "select" && selectionType != "cursor_before" && selectionType != "cursor_after")
@@ -9249,6 +9368,7 @@ namespace DshComputerUse.Worker
                     break;
                 case "setValue":
                     {
+                        if (UiPassword(found) != false) throw new Exception("setValue is unavailable on protected or unknown controls");
                         string val = GetS(a, "value", "");
                         if (found.TryGetCurrentPattern(ValuePattern.Pattern, out pat)) { MarkMutation(); ((ValuePattern)pat).SetValue(val); via = "ValuePattern"; }
                         else if (found.TryGetCurrentPattern(RangeValuePattern.Pattern, out pat)) {

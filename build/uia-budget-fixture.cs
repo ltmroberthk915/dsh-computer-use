@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Web.Script.Serialization;
+using System.Windows.Automation;
 using DshComputerUse.Worker;
 
 // Production generic traversal and budgets with synthetic providers only.
@@ -115,6 +116,31 @@ static class UiaBudgetFixture
         clock=new Clock(); budget=Budget(clock); callbacks=0;
         found=Program.UiWalkBounded(root,6,120,80,budget,n=>true,n=>{callbacks++;throw new Exception("provider failure");},Next);
         Check(found.Count==1&&callbacks==1&&Reason(budget,"provider-error"),"provider failure is partial evidence without retry");
+
+        clock=new Clock(); budget=Budget(clock);
+        found=Program.UiWalkBounded(root,6,120,80,budget,n=>{
+            if(n.Name=="a") throw new ElementNotAvailableException();
+            return true;
+        },First,Next);
+        Check(String.Join(",",found.Select(n=>n.Name))=="root,b" && budget.UnreadableNodes==1 &&
+            budget.HasUnreadableElements && Reason(budget,"unreadable-element"),"keep readable siblings without retaining a vanished element");
+        clock=new Clock(); budget=Budget(clock);
+        found=Program.UiWalkBounded(root,6,120,80,budget,n=>true,First,n=>{
+            if(n.Name=="a") throw new ElementNotAvailableException();
+            return Next(n);
+        });
+        Check(String.Join(",",found.Select(n=>n.Name))=="root,a,c" && budget.IncompleteChildLists==1 &&
+            Reason(budget,"incomplete-child-list"),"preserve queued subtrees after losing sibling enumeration");
+        clock=new Clock(); budget=Budget(clock); bool stale=false;
+        try { Program.UiWalkBounded(root,6,120,80,budget,n=>{throw new ElementNotAvailableException();},First,Next); }
+        catch(Exception ex) { stale=(string)ex.Data["code"]=="STALE_SNAPSHOT" && (string)ex.Data["outcome"]=="not-dispatched"; }
+        Check(stale,"a disappearing root cannot masquerade as an empty tree");
+        foreach (bool? flag in new bool?[] { null, true, false }) {
+            int reads=0; var row=Program.Dict("patterns",new List<string>{"Value"});
+            Program.ReadPublicValue(row,flag,delegate {reads++;return "public";});
+            Check(flag==false ? reads==1 && (string)row["value"]=="public" :
+                reads==0 && !row.ContainsKey("value") && row.ContainsKey("valueStatus"),"gate value reads before invoking the provider");
+        }
 
         clock=new Clock(); budget=Budget(clock);
         Program.UiWalkBounded(new Node("first"),6,3,80,budget,n=>true,First,Next);

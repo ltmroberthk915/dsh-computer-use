@@ -27,13 +27,14 @@ const record = (name, ok, detail) => {
 
 try {
   const calls = []
+  const target = 'T' + 'a'.repeat(31)
   const definitions = new Map()
   // A recording core: the shape ComputerUse exposes, capturing each op+args the tool layer sends.
   const cu = {
     workerGeneration: 'contract',
     cooperation: { revision: 0 },
     stateSeq: 0,
-    call: async (op, args) => { calls.push({ op, args }); return { count: 1, flat: [], scanned: 1, truncated: false, hwnd: args?.hwnd, pid: 1 } },
+    call: async (op, args) => { calls.push({ op, args }); return { count: 1, flat: args?.targets ? [{ target }] : [], scanned: 1, truncated: false, hwnd: args?.hwnd, pid: 1 } },
     uiaAct: args => { calls.push({ op: 'uiaAct', args }); return { action: args.action, via: 'recording' } },
   }
   registerTools({
@@ -60,13 +61,16 @@ try {
     { note: 'a plain query asks for no action discovery, so it costs nothing', actions: without.args.actions })
 
   // ---- computer_uia_act: the new parameters reach the worker unchanged -----------------------
-  const target = 'T' + 'a'.repeat(31)
-  const fakeTargets = new Set([target])
-  // ownsTarget lives in the observation store; give this Agent a target it issued.
-  const originalPublish = definitions.get('computer_uia').execute
-  void originalPublish
-  // The observation cache issues targets itself; instead drive the act tool through hwnd+id, which
-  // needs no prior target and exercises the same forwarding.
+  const byTarget = () => run('uia_act', { hwnd: 12, target, action: 'invoke' })
+  await byTarget()
+  const count = calls.length
+  cu.waitInputReady = async () => { cu.cooperation.inputEpoch = 1 }
+  await assert.rejects(byTarget(), { code: 'TARGET_NOT_OBSERVED', outcome: 'not-dispatched' })
+  delete cu.waitInputReady
+  record('tool-human-input-during-wait-invalidates-target',
+    calls.length === count && calls.at(-1).args.target === target, { forwarded: calls.length - count })
+  await run('uia', { hwnd: 12, id: 'scrollFixture' })
+  await byTarget()
   await run('uia_act', { hwnd: 12, id: 'scrollFixture', action: 'setScrollPercent', horizontalPercent: -1, verticalPercent: 70 })
   const percent = calls.at(-1)
   record('tool-act-scroll-percent-forwarded',

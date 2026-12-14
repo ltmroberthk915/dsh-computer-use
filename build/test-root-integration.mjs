@@ -103,7 +103,7 @@ async function shutdown (source = disposer) {
     const audit = fs.readFileSync(path.join(dir, 'audit.jsonl'), 'utf8').trim().split('\n').map(JSON.parse)
     return { audit, detached: cu.listenerCount('action') === 0 && cu.listenerCount('action:settled') === 1 }
   } finally {
-    if (path.dirname(dir) !== os.tmpdir()) throw Error('unsafe scratch path')
+    if (path.dirname(path.resolve(dir)) !== path.resolve(os.tmpdir()) || !path.basename(dir).startsWith('dsh-root-shutdown-')) throw Error('unsafe scratch path')
     fs.rmSync(dir, { recursive: true, force: true })
   }
 }

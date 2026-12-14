@@ -1,3 +1,35 @@
+# 4.0.6
+
+Ship the Windows background-control patch sources and reproducible build instructions for DSH 0.3.0-rc.1. Keep the optional companion separate from the default provider. The existing 4.0.5 companion remains compatible.
+
+# 4.0.5
+
+Sample foreground before and after official window actions, including delayed delivery, and tell the model about a verified focus change. Preserve direct window control and live pointing. Accept a verified first worker start after a fresh observation and clean retirement only when both input epochs remain zero.
+
+# 4.0.4
+
+Keep application selection pending across a host abort before dispatch. Prevent repeat selection and local desktop access in the same turn until the original request succeeds. Keep safety controls available and correlate CUA audit events with the session.
+
+# 4.0.3
+
+Use the current Agent’s backend in both the acknowledgement receipt and the first desktop reminder. Remove the conflicting local-window instructions on the official route.
+
+# 4.0.2
+
+Give the Agent a route-specific guide for the registered Windows CUA entry. Keep the local HWND instructions scoped to specialist operations. Test both official entry points and the community fallback.
+
+# 4.0.1
+
+Pause and exit now cover queued CUA reads and in-flight discovery. Late successful results are discarded after interruption. A diagnostic pause allows observations only for its owner. Paired releases remain available. Added native Windows pause and exit regression tests.
+
+# 4.0.0
+
+Windows DSH now prefers the bundled CUA provider. Each native call passes through the host tool pipeline, application consent and the extension's policy. A shared reservation protects input across backends. Changes to human control or local actions invalidate prior observations. Inspect the active provider with `computer_ctrl` action `backend`. The extension retains the full local tool set, browser bridge and standalone MCP. No provider binaries are copied into the package.
+
+# 3.2.0
+
+Windows helpers start in their own binary directories. Foreground reads bind to the selected HWND and PID. Transient UIA failures preserve readable siblings, invalidate incomplete diffs and report a stale root explicitly. Diffs use UTF-8 size and a 50-change limit. The worker checks recent physical input during preparation and withholds protected or unclassified text values.
+
 # 3.1.3
 
 The native desktop worker now releases its input state and exits automatically when its owning turn ends.

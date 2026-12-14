@@ -25,7 +25,7 @@ try {
   { windowsHide: true, timeout: 30000 })
   const result = JSON.parse(execFileSync(exe, [], { windowsHide: true, timeout: 10000, encoding: 'utf8' }))
   assert.equal(result.ok, true)
-  assert.ok(result.checks >= 35)
+  assert.ok(result.checks >= 42)
   assert.equal(result.realUiaCalls, false)
   assert.equal(result.desktopInput, false)
   console.log(JSON.stringify(result))

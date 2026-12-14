@@ -158,6 +158,8 @@ public sealed class ServeFixture : Control
         Counting.AccessibleName = "countingEditor";
         Counting.Text = "counting editor value=alpha tail. value=alpha 杭州 Résumé end.";
         Controls.Add(Counting);
+        Controls.Add(new TextBox { Name = "passwordBox", AccessibleName = "passwordBox",
+            Left = 6, Top = 385, Width = 150, UseSystemPasswordChar = true, Text = "fixture-only" });
     }
 }
 
@@ -412,6 +414,7 @@ public sealed class CountingSurface : TextBox
         {
             if (id == AutomationElementIdentifiers.NameProperty.Id) return "counting editor";
             if (id == AutomationElementIdentifiers.AutomationIdProperty.Id) return "countingEditor";
+            if (id == AutomationElementIdentifiers.IsPasswordProperty.Id) return owner.UseSystemPasswordChar;
             if (id == AutomationElementIdentifiers.ControlTypeProperty.Id) return ControlType.Edit.Id;
             if (id == AutomationElementIdentifiers.IsEnabledProperty.Id) return owner.Enabled;
             if (id == AutomationElementIdentifiers.IsKeyboardFocusableProperty.Id) return true;

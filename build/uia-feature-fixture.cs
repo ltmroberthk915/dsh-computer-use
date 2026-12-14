@@ -167,6 +167,9 @@ public static class UiaFeatureProbe
 
         // Negative: a PASSWORD box exposes TextPattern but must never advertise selectText.
         List<string> password = actionsOf("passwordBox");
+        var passwordInfo = element("passwordBox");
+        Emit("password-value-withheld", !passwordInfo.ContainsKey("value") &&
+            passwordInfo.ContainsKey("valueStatus") && !password.Contains("setValue"), new { actions = password });
         Emit("actions-password-no-selectText", !password.Contains("selectText"),
             new { actions = password, why = "password controls expose a TextPattern yet refuse text selection" });
 
@@ -805,6 +808,8 @@ public sealed class CountingEditor : TextBox
         {
             if (propertyId == AutomationElementIdentifiers.NameProperty.Id) return "counting editor";
             if (propertyId == AutomationElementIdentifiers.AutomationIdProperty.Id) return "countingEditor";
+            // This deliberately public text provider must declare its privacy status.
+            if (propertyId == AutomationElementIdentifiers.IsPasswordProperty.Id) return owner.UseSystemPasswordChar;
             if (propertyId == AutomationElementIdentifiers.ControlTypeProperty.Id) return ControlType.Edit.Id;
             if (propertyId == AutomationElementIdentifiers.IsEnabledProperty.Id) return owner.Enabled;
             if (propertyId == AutomationElementIdentifiers.IsKeyboardFocusableProperty.Id) return true;

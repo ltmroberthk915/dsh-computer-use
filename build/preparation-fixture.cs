@@ -60,6 +60,15 @@ static class PreparationFixture
         Set(typeof(Glow), "_thread", new Thread(delegate() { }));
         Program.PreparationForeground = delegate { return new IntPtr(123); };
         SceneControl.Reset();
+        var gap = new HumanInputState();
+        Check(gap.QuietRemaining(0, true) == 0, "cold worker does not wait on synthetic input");
+        gap.Record(0x41, true, false, 100);
+        gap.Record(0x41, false, true, 101);
+        Check(gap.QuietRemaining(201, false) == 400 && gap.QuietRemaining(201, true) == 900, "keyboard quiet intervals include the cue");
+        gap.Record(0, false, false, 350);
+        Check(gap.QuietRemaining(850, false) == 0 && gap.QuietRemaining(850, true) == 251, "pointer motion cannot shorten a keyboard interval");
+        Check(gap.QuietRemaining(1101, true) == 0 && !gap.Active, "passive activity never acquires the desktop");
+        cases.Add("input gap covers recent physical activity without extending a completed cue");
         var cadence = new PreparationCadence();
         Check(cadence.Duration(0) == 1000 && cadence.Duration(500) == 1000, "unseen/failed cue does not consume full warning");
         cadence.Presented(500);
@@ -110,6 +119,8 @@ static class PreparationFixture
         Check(caught != null && (string)caught.Data["code"] == "HUMAN_REOBSERVE" &&
             (string)caught.Data["outcome"] == "not-dispatched", "new user input invalidates batch continuation");
         cases.Add("passive input between primitives requires readback without replay");
+        Check(Get(typeof(Program), "_lastAnnouncedSeries") == null && (int)Get(typeof(Program), "_noReannounceUntil") == 0,
+            "stale grace cannot block a new observation for another five seconds");
 
         present = Present(40, delegate { Panic.RecordHumanInput(0x42, true, false); Panic.RecordHumanInput(0x42, false, true); });
         caught = null;

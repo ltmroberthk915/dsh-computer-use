@@ -92,7 +92,7 @@ const MUTATIONS = [
   ['ask becomes gated', 'gate', "if (name === 'computer_ask') return false", 'if (name === \'computer_ask\') return true', 'computer_ask is NEVER gated'],
   ['stop/exit become gated', 'gate', "if (name === 'computer_ctrl') return String(a.action || 'selftest') === 'calibrate'", "if (name === 'computer_ctrl') return true", 'stop/selftest/exit are NEVER gated'],
   ['the gate is dropped', 'index', 'isDrivingCall(exec.name, gArgs)', 'false', 'index refuses DRIVING'],
-  ['batch path unwired', 'tools', "        case 'acknowledge': return { acknowledged: true, note: 'procedure acknowledged — driving is open for this session' }\n", '', 'BATCH path'],
+  ['batch path unwired', 'tools', "        case 'acknowledge': return { acknowledged: true, backend: backendStatus(exec) }\n", '', 'BATCH path'],
   ['the phrase drifts from the manual', 'gate', mod.REQUIRED_PHRASE, mod.REQUIRED_PHRASE + ' (changed)', 'phrase lives in SKILL.md'],
   ['a decision is fed to next() again', 'index', '      return decision', '      return next(decision)', 'RETURNED, never passed'],
   ['a batch is gated as a whole again', 'gate', "return steps.some((step) => step && isDrivingCall(String(step.tool || ''), step.args || {}))", 'return true', 'a batch is driving only if'],
