@@ -1,0 +1,2262 @@
+{
+  "scope": "Single Windows host, fresh synthetic app per trial, non-input desktop, scripted SDK and simulated permissions. No model usage measured.",
+  "fields": [
+    "elapsedMs",
+    "verified",
+    "activationEvents",
+    "lastPhase",
+    "internalCalls",
+    "internalReplyBytes",
+    "saves",
+    "method",
+    "internalRequestBytes"
+  ],
+  "series": {
+    "forms": "WinForms invoke (A-D main, E-F supplemental)",
+    "click": "WinForms additional click plan, not attempted for D",
+    "wpf": "WPF main invoke",
+    "cost": "WPF supplemental invoke",
+    "repeat_forms": "WinForms rotation invoke",
+    "repeat_wpf": "WPF rotation invoke"
+  },
+  "rotationOrder": [
+    "CEF",
+    "EFC",
+    "FCE"
+  ],
+  "trialCount": 163,
+  "fixtureSha256": "461410c1d21f532544b5ee95fe232ff604a00658ee36de39d054c4c691d97160",
+  "groups": {
+    "A": {
+      "node": "v24.14.1",
+      "plugin": null,
+      "helper": "fc1740af4f1d96b1c04faba891275af3de2b11e5c3ecefc4d269c2de36508b1e",
+      "worker": null,
+      "dsh": "0.3.0-rc.4"
+    },
+    "B": {
+      "node": "v24.14.1",
+      "plugin": "5.0.0",
+      "helper": "fc1740af4f1d96b1c04faba891275af3de2b11e5c3ecefc4d269c2de36508b1e",
+      "worker": "1ddef882336769c7e910e2dab46d84f52886aa2724ccfcf50259f8b14925bdcf",
+      "dsh": "0.3.0-rc.4"
+    },
+    "C": {
+      "node": "v24.14.1",
+      "plugin": "5.0.0",
+      "helper": "2bab40aab73d41114a371d39ded975f19f196d9949a4c59366fa3598a48aa4b7",
+      "worker": "1ddef882336769c7e910e2dab46d84f52886aa2724ccfcf50259f8b14925bdcf",
+      "dsh": "0.3.0-rc.4"
+    },
+    "D": {
+      "node": "v24.14.1",
+      "plugin": "4.0.6",
+      "helper": null,
+      "worker": "ec1ee4b94d5e60fddbc73b17120aaaee00112b07d83e29d2995e0b60baba0018"
+    },
+    "E": {
+      "node": "v24.14.1",
+      "plugin": "4.0.6",
+      "helper": "0e1d33f643d4d67b38df4293a27fc8d1d83935293199fcedf40757f610c65a79",
+      "worker": "ec1ee4b94d5e60fddbc73b17120aaaee00112b07d83e29d2995e0b60baba0018",
+      "dsh": "0.3.0-rc.4"
+    },
+    "F": {
+      "node": "v24.14.1",
+      "plugin": "4.0.6",
+      "helper": "2bab40aab73d41114a371d39ded975f19f196d9949a4c59366fa3598a48aa4b7",
+      "worker": "ec1ee4b94d5e60fddbc73b17120aaaee00112b07d83e29d2995e0b60baba0018",
+      "dsh": "0.3.0-rc.4"
+    }
+  },
+  "labels": {
+    "A": "Official only",
+    "B": "5.0.0 enhanced, stock helper",
+    "C": "5.0.0 enhanced, rc.4 patched helper",
+    "D": "4.0.6 standalone, official disabled",
+    "E": "4.0.6 + official + old 4.0.5 helper",
+    "F": "4.0.6 + official + rc.4 patched helper",
+    "strict": "5.0.0 enhanced, strictBackground on"
+  },
+  "records": {
+    "A": {
+      "forms": [
+        [
+          103,
+          false,
+          1,
+          "read-before-edit",
+          null,
+          null,
+          0,
+          "invoke",
+          null
+        ],
+        [
+          80,
+          false,
+          1,
+          "read-before-edit",
+          null,
+          null,
+          0,
+          "invoke",
+          null
+        ],
+        [
+          87,
+          false,
+          1,
+          "read-before-edit",
+          null,
+          null,
+          0,
+          "invoke",
+          null
+        ]
+      ],
+      "click": [
+        [
+          298,
+          false,
+          1,
+          "read-before-edit",
+          null,
+          null,
+          0,
+          "click",
+          null
+        ],
+        [
+          66,
+          false,
+          1,
+          "read-before-edit",
+          null,
+          null,
+          0,
+          "click",
+          null
+        ],
+        [
+          82,
+          false,
+          1,
+          "read-before-edit",
+          null,
+          null,
+          0,
+          "click",
+          null
+        ]
+      ],
+      "wpf": [
+        [
+          4893,
+          true,
+          1,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ],
+        [
+          4937,
+          true,
+          1,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ],
+        [
+          4570,
+          true,
+          1,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ]
+      ],
+      "cost": [
+        [
+          4580,
+          true,
+          1,
+          "complete",
+          5,
+          7385,
+          1,
+          "invoke",
+          830
+        ],
+        [
+          4976,
+          true,
+          1,
+          "complete",
+          5,
+          7410,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          4708,
+          true,
+          1,
+          "complete",
+          5,
+          7414,
+          1,
+          "invoke",
+          835
+        ]
+      ]
+    },
+    "B": {
+      "forms": [
+        [
+          160,
+          false,
+          1,
+          "read-before-edit",
+          null,
+          null,
+          0,
+          "invoke",
+          null
+        ],
+        [
+          58,
+          false,
+          1,
+          "read-before-edit",
+          null,
+          null,
+          0,
+          "invoke",
+          null
+        ],
+        [
+          74,
+          false,
+          1,
+          "read-before-edit",
+          null,
+          null,
+          0,
+          "invoke",
+          null
+        ]
+      ],
+      "click": [
+        [
+          497,
+          false,
+          0,
+          "read-before-edit",
+          null,
+          null,
+          0,
+          "click",
+          null
+        ],
+        [
+          100,
+          false,
+          1,
+          "read-before-edit",
+          null,
+          null,
+          0,
+          "click",
+          null
+        ],
+        [
+          106,
+          false,
+          1,
+          "read-before-edit",
+          null,
+          null,
+          0,
+          "click",
+          null
+        ]
+      ],
+      "wpf": [
+        [
+          5044,
+          true,
+          1,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ],
+        [
+          4671,
+          true,
+          1,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ],
+        [
+          4677,
+          true,
+          1,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ]
+      ],
+      "cost": [
+        [
+          4771,
+          true,
+          1,
+          "complete",
+          5,
+          7414,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          4738,
+          true,
+          1,
+          "complete",
+          5,
+          7384,
+          1,
+          "invoke",
+          830
+        ],
+        [
+          4540,
+          true,
+          1,
+          "complete",
+          5,
+          7388,
+          1,
+          "invoke",
+          830
+        ]
+      ]
+    },
+    "C": {
+      "forms": [
+        [
+          393,
+          true,
+          0,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ],
+        [
+          421,
+          true,
+          0,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ],
+        [
+          538,
+          true,
+          0,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ]
+      ],
+      "click": [
+        [
+          817,
+          true,
+          0,
+          "complete",
+          null,
+          null,
+          1,
+          "click",
+          null
+        ],
+        [
+          393,
+          true,
+          0,
+          "complete",
+          null,
+          null,
+          1,
+          "click",
+          null
+        ],
+        [
+          373,
+          true,
+          0,
+          "complete",
+          null,
+          null,
+          1,
+          "click",
+          null
+        ]
+      ],
+      "wpf": [
+        [
+          676,
+          true,
+          0,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ],
+        [
+          536,
+          true,
+          0,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ],
+        [
+          395,
+          true,
+          0,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ]
+      ],
+      "cost": [
+        [
+          771,
+          true,
+          0,
+          "complete",
+          5,
+          7291,
+          1,
+          "invoke",
+          833
+        ],
+        [
+          362,
+          true,
+          0,
+          "complete",
+          5,
+          7309,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          348,
+          true,
+          0,
+          "complete",
+          5,
+          7309,
+          1,
+          "invoke",
+          835
+        ]
+      ],
+      "repeat_forms": [
+        [
+          681,
+          true,
+          0,
+          "complete",
+          5,
+          5710,
+          1,
+          "invoke",
+          824
+        ],
+        [
+          377,
+          true,
+          0,
+          "complete",
+          5,
+          5710,
+          1,
+          "invoke",
+          823
+        ],
+        [
+          550,
+          true,
+          0,
+          "complete",
+          5,
+          5680,
+          1,
+          "invoke",
+          819
+        ],
+        [
+          675,
+          true,
+          0,
+          "complete",
+          5,
+          5674,
+          1,
+          "invoke",
+          818
+        ],
+        [
+          424,
+          true,
+          0,
+          "complete",
+          5,
+          5683,
+          1,
+          "invoke",
+          820
+        ],
+        [
+          343,
+          true,
+          0,
+          "complete",
+          5,
+          5701,
+          1,
+          "invoke",
+          824
+        ],
+        [
+          607,
+          true,
+          0,
+          "complete",
+          5,
+          5674,
+          1,
+          "invoke",
+          818
+        ],
+        [
+          431,
+          true,
+          0,
+          "complete",
+          5,
+          5683,
+          1,
+          "invoke",
+          819
+        ],
+        [
+          441,
+          true,
+          0,
+          "complete",
+          5,
+          5710,
+          1,
+          "invoke",
+          825
+        ]
+      ],
+      "repeat_wpf": [
+        [
+          613,
+          true,
+          0,
+          "complete",
+          5,
+          7309,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          467,
+          true,
+          0,
+          "complete",
+          5,
+          7309,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          427,
+          true,
+          0,
+          "complete",
+          5,
+          7306,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          675,
+          true,
+          0,
+          "complete",
+          5,
+          7282,
+          1,
+          "invoke",
+          830
+        ],
+        [
+          367,
+          true,
+          0,
+          "complete",
+          5,
+          7297,
+          1,
+          "invoke",
+          833
+        ],
+        [
+          364,
+          true,
+          0,
+          "complete",
+          5,
+          7288,
+          1,
+          "invoke",
+          830
+        ],
+        [
+          477,
+          true,
+          0,
+          "complete",
+          5,
+          7309,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          292,
+          true,
+          0,
+          "complete",
+          5,
+          7306,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          211,
+          true,
+          0,
+          "complete",
+          5,
+          7309,
+          1,
+          "invoke",
+          835
+        ]
+      ]
+    },
+    "D": {
+      "forms": [
+        [
+          6465,
+          false,
+          2,
+          "save",
+          null,
+          null,
+          0,
+          "invoke",
+          null
+        ],
+        [
+          4719,
+          false,
+          2,
+          "save",
+          null,
+          null,
+          0,
+          "invoke",
+          null
+        ],
+        [
+          4869,
+          false,
+          2,
+          "save",
+          null,
+          null,
+          0,
+          "invoke",
+          null
+        ]
+      ],
+      "click": [],
+      "wpf": [
+        [
+          6693,
+          true,
+          1,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ],
+        [
+          5320,
+          true,
+          1,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ],
+        [
+          5301,
+          true,
+          1,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ]
+      ],
+      "cost": [
+        [
+          6655,
+          true,
+          1,
+          "complete",
+          5,
+          4143,
+          1,
+          "invoke",
+          534
+        ],
+        [
+          5005,
+          true,
+          1,
+          "complete",
+          5,
+          4143,
+          1,
+          "invoke",
+          537
+        ],
+        [
+          4942,
+          true,
+          1,
+          "complete",
+          5,
+          4145,
+          1,
+          "invoke",
+          537
+        ]
+      ]
+    },
+    "E": {
+      "forms": [
+        [
+          754,
+          true,
+          0,
+          "complete",
+          5,
+          5704,
+          1,
+          "invoke",
+          823
+        ],
+        [
+          911,
+          true,
+          0,
+          "complete",
+          5,
+          5713,
+          1,
+          "invoke",
+          824
+        ],
+        [
+          837,
+          true,
+          0,
+          "complete",
+          5,
+          5686,
+          1,
+          "invoke",
+          820
+        ]
+      ],
+      "click": [
+        [
+          1677,
+          true,
+          0,
+          "complete",
+          5,
+          5713,
+          1,
+          "click",
+          824
+        ],
+        [
+          829,
+          true,
+          0,
+          "complete",
+          5,
+          5704,
+          1,
+          "click",
+          822
+        ],
+        [
+          876,
+          true,
+          0,
+          "complete",
+          5,
+          5710,
+          1,
+          "click",
+          824
+        ]
+      ],
+      "cost": [
+        [
+          737,
+          true,
+          0,
+          "complete",
+          5,
+          7279,
+          1,
+          "invoke",
+          830
+        ],
+        [
+          457,
+          true,
+          0,
+          "complete",
+          5,
+          7276,
+          1,
+          "invoke",
+          830
+        ],
+        [
+          365,
+          true,
+          0,
+          "complete",
+          5,
+          7303,
+          1,
+          "invoke",
+          835
+        ]
+      ],
+      "repeat_forms": [
+        [
+          642,
+          true,
+          0,
+          "complete",
+          5,
+          5701,
+          1,
+          "invoke",
+          824
+        ],
+        [
+          376,
+          true,
+          0,
+          "complete",
+          5,
+          5680,
+          1,
+          "invoke",
+          820
+        ],
+        [
+          407,
+          true,
+          0,
+          "complete",
+          5,
+          5671,
+          1,
+          "invoke",
+          819
+        ],
+        [
+          658,
+          true,
+          0,
+          "complete",
+          5,
+          5680,
+          1,
+          "invoke",
+          818
+        ],
+        [
+          450,
+          true,
+          0,
+          "complete",
+          5,
+          5704,
+          1,
+          "invoke",
+          825
+        ],
+        [
+          348,
+          true,
+          0,
+          "complete",
+          5,
+          5683,
+          1,
+          "invoke",
+          820
+        ],
+        [
+          562,
+          true,
+          0,
+          "complete",
+          5,
+          5701,
+          1,
+          "invoke",
+          824
+        ],
+        [
+          399,
+          true,
+          0,
+          "complete",
+          5,
+          5713,
+          1,
+          "invoke",
+          825
+        ],
+        [
+          362,
+          true,
+          0,
+          "complete",
+          5,
+          5704,
+          1,
+          "invoke",
+          824
+        ]
+      ],
+      "repeat_wpf": [
+        [
+          588,
+          true,
+          0,
+          "complete",
+          5,
+          7300,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          370,
+          true,
+          0,
+          "complete",
+          5,
+          7306,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          374,
+          true,
+          0,
+          "complete",
+          5,
+          7306,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          903,
+          true,
+          0,
+          "complete",
+          5,
+          7306,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          419,
+          true,
+          0,
+          "complete",
+          5,
+          7285,
+          1,
+          "invoke",
+          833
+        ],
+        [
+          306,
+          true,
+          0,
+          "complete",
+          5,
+          7273,
+          1,
+          "invoke",
+          830
+        ],
+        [
+          656,
+          true,
+          0,
+          "complete",
+          5,
+          7273,
+          1,
+          "invoke",
+          830
+        ],
+        [
+          219,
+          true,
+          0,
+          "complete",
+          5,
+          7279,
+          1,
+          "invoke",
+          833
+        ],
+        [
+          245,
+          true,
+          0,
+          "complete",
+          5,
+          7300,
+          1,
+          "invoke",
+          835
+        ]
+      ]
+    },
+    "F": {
+      "forms": [
+        [
+          618,
+          true,
+          0,
+          "complete",
+          5,
+          5677,
+          1,
+          "invoke",
+          820
+        ],
+        [
+          656,
+          true,
+          0,
+          "complete",
+          5,
+          5713,
+          1,
+          "invoke",
+          824
+        ],
+        [
+          396,
+          true,
+          0,
+          "complete",
+          5,
+          5704,
+          1,
+          "invoke",
+          825
+        ]
+      ],
+      "click": [
+        [
+          1679,
+          true,
+          0,
+          "complete",
+          5,
+          5710,
+          1,
+          "click",
+          823
+        ],
+        [
+          705,
+          true,
+          0,
+          "complete",
+          5,
+          5716,
+          1,
+          "click",
+          824
+        ],
+        [
+          636,
+          true,
+          0,
+          "complete",
+          5,
+          5707,
+          1,
+          "click",
+          824
+        ]
+      ],
+      "cost": [
+        [
+          943,
+          true,
+          0,
+          "complete",
+          5,
+          7294,
+          1,
+          "invoke",
+          833
+        ],
+        [
+          394,
+          true,
+          0,
+          "complete",
+          5,
+          7276,
+          1,
+          "invoke",
+          830
+        ],
+        [
+          466,
+          true,
+          0,
+          "complete",
+          5,
+          7306,
+          1,
+          "invoke",
+          835
+        ]
+      ],
+      "repeat_forms": [
+        [
+          752,
+          true,
+          0,
+          "complete",
+          5,
+          5707,
+          1,
+          "invoke",
+          824
+        ],
+        [
+          476,
+          true,
+          0,
+          "complete",
+          5,
+          5710,
+          1,
+          "invoke",
+          825
+        ],
+        [
+          458,
+          true,
+          0,
+          "complete",
+          5,
+          5683,
+          1,
+          "invoke",
+          820
+        ],
+        [
+          942,
+          true,
+          0,
+          "complete",
+          5,
+          5704,
+          1,
+          "invoke",
+          824
+        ],
+        [
+          380,
+          true,
+          0,
+          "complete",
+          5,
+          5695,
+          1,
+          "invoke",
+          824
+        ],
+        [
+          403,
+          true,
+          0,
+          "complete",
+          5,
+          5677,
+          1,
+          "invoke",
+          820
+        ],
+        [
+          2152,
+          true,
+          0,
+          "complete",
+          5,
+          5701,
+          1,
+          "invoke",
+          824
+        ],
+        [
+          642,
+          true,
+          0,
+          "complete",
+          5,
+          5680,
+          1,
+          "invoke",
+          818
+        ],
+        [
+          719,
+          true,
+          0,
+          "complete",
+          5,
+          5656,
+          1,
+          "invoke",
+          816
+        ]
+      ],
+      "repeat_wpf": [
+        [
+          697,
+          true,
+          0,
+          "complete",
+          5,
+          7300,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          327,
+          true,
+          0,
+          "complete",
+          5,
+          7306,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          337,
+          true,
+          0,
+          "complete",
+          5,
+          7309,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          574,
+          true,
+          0,
+          "complete",
+          5,
+          7315,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          412,
+          true,
+          0,
+          "complete",
+          5,
+          7315,
+          1,
+          "invoke",
+          835
+        ],
+        [
+          371,
+          true,
+          0,
+          "complete",
+          5,
+          7288,
+          1,
+          "invoke",
+          830
+        ],
+        [
+          1426,
+          true,
+          0,
+          "complete",
+          5,
+          7282,
+          1,
+          "invoke",
+          830
+        ],
+        [
+          409,
+          true,
+          0,
+          "complete",
+          5,
+          7282,
+          1,
+          "invoke",
+          830
+        ],
+        [
+          519,
+          true,
+          0,
+          "complete",
+          5,
+          7300,
+          1,
+          "invoke",
+          835
+        ]
+      ]
+    }
+  },
+  "status": {
+    "handoff": {
+      "B": [
+        [
+          5185,
+          true,
+          1,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ]
+      ],
+      "C": [
+        [
+          535,
+          true,
+          0,
+          "complete",
+          null,
+          null,
+          1,
+          "invoke",
+          null
+        ]
+      ]
+    },
+    "strict": {
+      "B": [
+        [
+          8,
+          false,
+          0,
+          "read-before-edit",
+          null,
+          null,
+          0,
+          "click",
+          null
+        ],
+        [
+          1,
+          false,
+          0,
+          "read-before-edit",
+          null,
+          null,
+          0,
+          "invoke",
+          null
+        ]
+      ],
+      "C": [
+        [
+          18,
+          false,
+          0,
+          "read-before-edit",
+          null,
+          null,
+          0,
+          "click",
+          null
+        ],
+        [
+          1,
+          false,
+          0,
+          "read-before-edit",
+          null,
+          null,
+          0,
+          "invoke",
+          null
+        ]
+      ]
+    }
+  },
+  "fixedFields": [
+    "preActivation",
+    "activeFixed",
+    "loaded",
+    "activationScenario"
+  ],
+  "fixed": {
+    "A": [
+      3694,
+      3694,
+      7735,
+      7735
+    ],
+    "B": [
+      4190,
+      4190,
+      9108,
+      10049
+    ],
+    "C": [
+      4190,
+      4190,
+      9108,
+      10049
+    ],
+    "D": [
+      476,
+      4847,
+      13504,
+      14004
+    ],
+    "E": [
+      4278,
+      8649,
+      21347,
+      22501
+    ],
+    "F": [
+      4278,
+      8649,
+      21347,
+      22501
+    ]
+  },
+  "tokenMethod": {
+    "preActivation": "Official and extension prompts, when present, plus initial bootstrap tool definitions before any desktop skill is read.",
+    "activeTools": "Minified JSON array of DSH projectToolSchema(defineTool(...)) for the desktop surface after activation, including the official cua_run_code where present. Counted as one array to avoid adding separator tokens twice.",
+    "activeFixed": "activeTools + official system guidance + extension system guidance. Includes all overlap in text. Component token lengths are added without message wrappers.",
+    "loaded": "activeFixed + each available mandatory skill text once (raw extension SKILL.md and the DSH runtime computer-use asset with trimEnd). A theoretical same-step context budget, not a measured prompt.",
+    "withoutOfficialManual": "E/F sensitivity if legacy computer-use name collision left only the local manual. Does not satisfy the official skill requirement.",
+    "activationScenario": "Illustration replacing raw extension manual with a simulated computer_use_activate result (local path omitted), plus a simulated acknowledgement result and acknowledgement reminder. Adds official manual once if present. Not the observed conversation.",
+    "excluded": "Common unrelated tools, model-specific wrappers, tool search or lazy projection, chat and skill catalog, extra reminders and historical messages, images, per-action replies, caching, retries, reasoning and billing."
+  },
+  "tokenizer": {
+    "source": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/resolve/1589ebaad349c28fa53ee02584ff0b48c1728522/tokenizer.json",
+    "sha256": "c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b",
+    "tokenizers": "0.23.1",
+    "add_special_tokens": false
+  },
+  "legacySingleManual": 17306,
+  "regression": {
+    "passed": 96,
+    "failed": 0,
+    "excluded": 2
+  },
+  "revision": {
+    "scope": "Scripted Windows UIA, not model turns",
+    "versions": {
+      "C": {
+        "node": "v24.14.1",
+        "plugin": "5.0.0",
+        "helper": "41fb2c9bcabeb8a03c76d15091d16e2ef718c916b935702aa49a98830794ec9b",
+        "worker": "1ddef882336769c7e910e2dab46d84f52886aa2724ccfcf50259f8b14925bdcf",
+        "dsh": "0.3.0-rc.4"
+      },
+      "E": {
+        "node": "v24.14.1",
+        "plugin": "4.0.6",
+        "helper": "0e1d33f643d4d67b38df4293a27fc8d1d83935293199fcedf40757f610c65a79",
+        "worker": "ec1ee4b94d5e60fddbc73b17120aaaee00112b07d83e29d2995e0b60baba0018",
+        "dsh": "0.3.0-rc.4"
+      }
+    },
+    "byWindow": {
+      "forms": {
+        "blocks": [
+          {
+            "order": "CE",
+            "candidate": {
+              "verified": 5,
+              "trials": 5,
+              "repeatSaves": 0,
+              "activatedTrials": 0,
+              "successfulExecutionMedianMs": 277,
+              "executionRangeMs": [
+                204,
+                548
+              ],
+              "fullTurnMedianMs": null,
+              "fullTurnMedianTokens": null
+            },
+            "baseline": {
+              "verified": 5,
+              "trials": 5,
+              "repeatSaves": 0,
+              "activatedTrials": 0,
+              "successfulExecutionMedianMs": 464,
+              "executionRangeMs": [
+                350,
+                668
+              ],
+              "fullTurnMedianMs": null,
+              "fullTurnMedianTokens": null
+            },
+            "executionDeltaMs": -187,
+            "executionNonRegression": true,
+            "measuredThreeAxisImprovement": null
+          },
+          {
+            "order": "EC",
+            "candidate": {
+              "verified": 5,
+              "trials": 5,
+              "repeatSaves": 0,
+              "activatedTrials": 0,
+              "successfulExecutionMedianMs": 273,
+              "executionRangeMs": [
+                217,
+                437
+              ],
+              "fullTurnMedianMs": null,
+              "fullTurnMedianTokens": null
+            },
+            "baseline": {
+              "verified": 5,
+              "trials": 5,
+              "repeatSaves": 0,
+              "activatedTrials": 0,
+              "successfulExecutionMedianMs": 431,
+              "executionRangeMs": [
+                351,
+                930
+              ],
+              "fullTurnMedianMs": null,
+              "fullTurnMedianTokens": null
+            },
+            "executionDeltaMs": -158,
+            "executionNonRegression": true,
+            "measuredThreeAxisImprovement": null
+          }
+        ],
+        "pooled": {
+          "candidate": {
+            "verified": 10,
+            "trials": 10,
+            "repeatSaves": 0,
+            "activatedTrials": 0,
+            "successfulExecutionMedianMs": 275,
+            "executionRangeMs": [
+              204,
+              548
+            ],
+            "fullTurnMedianMs": null,
+            "fullTurnMedianTokens": null
+          },
+          "baseline": {
+            "verified": 10,
+            "trials": 10,
+            "repeatSaves": 0,
+            "activatedTrials": 0,
+            "successfulExecutionMedianMs": 447,
+            "executionRangeMs": [
+              350,
+              930
+            ],
+            "fullTurnMedianMs": null,
+            "fullTurnMedianTokens": null
+          },
+          "executionDeltaMs": -172,
+          "executionNonRegression": true,
+          "measuredThreeAxisImprovement": null
+        }
+      },
+      "wpf": {
+        "blocks": [
+          {
+            "order": "CE",
+            "candidate": {
+              "verified": 5,
+              "trials": 5,
+              "repeatSaves": 0,
+              "activatedTrials": 0,
+              "successfulExecutionMedianMs": 193,
+              "executionRangeMs": [
+                152,
+                511
+              ],
+              "fullTurnMedianMs": null,
+              "fullTurnMedianTokens": null
+            },
+            "baseline": {
+              "verified": 5,
+              "trials": 5,
+              "repeatSaves": 0,
+              "activatedTrials": 0,
+              "successfulExecutionMedianMs": 435,
+              "executionRangeMs": [
+                375,
+                713
+              ],
+              "fullTurnMedianMs": null,
+              "fullTurnMedianTokens": null
+            },
+            "executionDeltaMs": -242,
+            "executionNonRegression": true,
+            "measuredThreeAxisImprovement": null
+          },
+          {
+            "order": "EC",
+            "candidate": {
+              "verified": 5,
+              "trials": 5,
+              "repeatSaves": 0,
+              "activatedTrials": 0,
+              "successfulExecutionMedianMs": 173,
+              "executionRangeMs": [
+                133,
+                362
+              ],
+              "fullTurnMedianMs": null,
+              "fullTurnMedianTokens": null
+            },
+            "baseline": {
+              "verified": 5,
+              "trials": 5,
+              "repeatSaves": 0,
+              "activatedTrials": 0,
+              "successfulExecutionMedianMs": 258,
+              "executionRangeMs": [
+                227,
+                460
+              ],
+              "fullTurnMedianMs": null,
+              "fullTurnMedianTokens": null
+            },
+            "executionDeltaMs": -85,
+            "executionNonRegression": true,
+            "measuredThreeAxisImprovement": null
+          }
+        ],
+        "pooled": {
+          "candidate": {
+            "verified": 10,
+            "trials": 10,
+            "repeatSaves": 0,
+            "activatedTrials": 0,
+            "successfulExecutionMedianMs": 184.5,
+            "executionRangeMs": [
+              133,
+              511
+            ],
+            "fullTurnMedianMs": null,
+            "fullTurnMedianTokens": null
+          },
+          "baseline": {
+            "verified": 10,
+            "trials": 10,
+            "repeatSaves": 0,
+            "activatedTrials": 0,
+            "successfulExecutionMedianMs": 418,
+            "executionRangeMs": [
+              227,
+              713
+            ],
+            "fullTurnMedianMs": null,
+            "fullTurnMedianTokens": null
+          },
+          "executionDeltaMs": -233.5,
+          "executionNonRegression": true,
+          "measuredThreeAxisImprovement": null
+        }
+      }
+    },
+    "fullTurnEvidence": "missing",
+    "compared": {
+      "C": {
+        "forms": [
+          [
+            548,
+            true,
+            0,
+            "complete",
+            5,
+            5713,
+            1,
+            "invoke",
+            825
+          ],
+          [
+            224,
+            true,
+            0,
+            "complete",
+            5,
+            5689,
+            1,
+            "invoke",
+            820
+          ],
+          [
+            277,
+            true,
+            0,
+            "complete",
+            5,
+            5710,
+            1,
+            "invoke",
+            823
+          ],
+          [
+            309,
+            true,
+            0,
+            "complete",
+            5,
+            5686,
+            1,
+            "invoke",
+            819
+          ],
+          [
+            204,
+            true,
+            0,
+            "complete",
+            5,
+            5713,
+            1,
+            "invoke",
+            825
+          ],
+          [
+            437,
+            true,
+            0,
+            "complete",
+            5,
+            5710,
+            1,
+            "invoke",
+            824
+          ],
+          [
+            273,
+            true,
+            0,
+            "complete",
+            5,
+            5716,
+            1,
+            "invoke",
+            825
+          ],
+          [
+            217,
+            true,
+            0,
+            "complete",
+            5,
+            5716,
+            1,
+            "invoke",
+            825
+          ],
+          [
+            290,
+            true,
+            0,
+            "complete",
+            5,
+            5704,
+            1,
+            "invoke",
+            825
+          ],
+          [
+            231,
+            true,
+            0,
+            "complete",
+            5,
+            5683,
+            1,
+            "invoke",
+            820
+          ]
+        ],
+        "wpf": [
+          [
+            511,
+            true,
+            0,
+            "complete",
+            5,
+            7309,
+            1,
+            "invoke",
+            835
+          ],
+          [
+            152,
+            true,
+            0,
+            "complete",
+            5,
+            7303,
+            1,
+            "invoke",
+            835
+          ],
+          [
+            261,
+            true,
+            0,
+            "complete",
+            5,
+            7303,
+            1,
+            "invoke",
+            835
+          ],
+          [
+            193,
+            true,
+            0,
+            "complete",
+            5,
+            7282,
+            1,
+            "invoke",
+            830
+          ],
+          [
+            176,
+            true,
+            0,
+            "complete",
+            5,
+            7309,
+            1,
+            "invoke",
+            835
+          ],
+          [
+            362,
+            true,
+            0,
+            "complete",
+            5,
+            7273,
+            1,
+            "invoke",
+            828
+          ],
+          [
+            232,
+            true,
+            0,
+            "complete",
+            5,
+            7309,
+            1,
+            "invoke",
+            835
+          ],
+          [
+            173,
+            true,
+            0,
+            "complete",
+            5,
+            7309,
+            1,
+            "invoke",
+            835
+          ],
+          [
+            133,
+            true,
+            0,
+            "complete",
+            5,
+            7288,
+            1,
+            "invoke",
+            830
+          ],
+          [
+            156,
+            true,
+            0,
+            "complete",
+            5,
+            7312,
+            1,
+            "invoke",
+            835
+          ]
+        ]
+      },
+      "E": {
+        "forms": [
+          [
+            668,
+            true,
+            0,
+            "complete",
+            5,
+            5710,
+            1,
+            "invoke",
+            824
+          ],
+          [
+            350,
+            true,
+            0,
+            "complete",
+            5,
+            5683,
+            1,
+            "invoke",
+            819
+          ],
+          [
+            464,
+            true,
+            0,
+            "complete",
+            5,
+            5680,
+            1,
+            "invoke",
+            818
+          ],
+          [
+            504,
+            true,
+            0,
+            "complete",
+            5,
+            5707,
+            1,
+            "invoke",
+            824
+          ],
+          [
+            387,
+            true,
+            0,
+            "complete",
+            5,
+            5710,
+            1,
+            "invoke",
+            823
+          ],
+          [
+            930,
+            true,
+            0,
+            "complete",
+            5,
+            5704,
+            1,
+            "invoke",
+            823
+          ],
+          [
+            463,
+            true,
+            0,
+            "complete",
+            5,
+            5683,
+            1,
+            "invoke",
+            819
+          ],
+          [
+            351,
+            true,
+            0,
+            "complete",
+            5,
+            5692,
+            1,
+            "invoke",
+            823
+          ],
+          [
+            358,
+            true,
+            0,
+            "complete",
+            5,
+            5677,
+            1,
+            "invoke",
+            819
+          ],
+          [
+            431,
+            true,
+            0,
+            "complete",
+            5,
+            5677,
+            1,
+            "invoke",
+            819
+          ]
+        ],
+        "wpf": [
+          [
+            713,
+            true,
+            0,
+            "complete",
+            5,
+            7276,
+            1,
+            "invoke",
+            830
+          ],
+          [
+            401,
+            true,
+            0,
+            "complete",
+            5,
+            7309,
+            1,
+            "invoke",
+            835
+          ],
+          [
+            435,
+            true,
+            0,
+            "complete",
+            5,
+            7303,
+            1,
+            "invoke",
+            835
+          ],
+          [
+            469,
+            true,
+            0,
+            "complete",
+            5,
+            7309,
+            1,
+            "invoke",
+            835
+          ],
+          [
+            375,
+            true,
+            0,
+            "complete",
+            5,
+            7306,
+            1,
+            "invoke",
+            835
+          ],
+          [
+            460,
+            true,
+            0,
+            "complete",
+            5,
+            7306,
+            1,
+            "invoke",
+            835
+          ],
+          [
+            254,
+            true,
+            0,
+            "complete",
+            5,
+            7303,
+            1,
+            "invoke",
+            835
+          ],
+          [
+            227,
+            true,
+            0,
+            "complete",
+            5,
+            7309,
+            1,
+            "invoke",
+            835
+          ],
+          [
+            449,
+            true,
+            0,
+            "complete",
+            5,
+            7300,
+            1,
+            "invoke",
+            835
+          ],
+          [
+            258,
+            true,
+            0,
+            "complete",
+            5,
+            7306,
+            1,
+            "invoke",
+            835
+          ]
+        ]
+      }
+    },
+    "orders": [
+      "CE",
+      "EC"
+    ],
+    "activationScenario": 9554,
+    "note": "Optional OptimizeReads build. Pair 1 E overlapped local compiler work. Pair 2 was run in reverse order without that work. Both are reported."
+  }
+}
