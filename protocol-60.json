@@ -208,7 +208,8 @@
         "jointWithinLimit": false,
         "scope": "副路发现一次实际点距超过 100 毫秒后自旋 1 秒。触发空档保留在统计中。",
         "triggerCount": 21,
-        "spinWindowNs": 20517289200
+        "spinWindowNs": 20517289200,
+        "spinRuns": 20
       }
     ]
   },
@@ -223,7 +224,8 @@
     "before": "misclassified-as-clean",
     "after": "unknown",
     "tickAllowanceMs": 32,
-    "historicalReclassified": false
+    "historicalReclassified": false,
+    "orphanReturn": "unknown"
   },
   "receiptLimitRegression": {
     "synthetic": true,
@@ -232,5 +234,74 @@
     "unit": "UTF-16 code units",
     "overLimit": "unconfirmed",
     "sameTurnRetry": "blocked"
+  },
+  "concurrentStartupFailure": {
+    "reason": "sampler-boundary",
+    "diagnosticOnly": true,
+    "formalCredit": 0,
+    "fullyObserved": false,
+    "firstNs": {
+      "A": [
+        10170500,
+        10499500
+      ],
+      "B": [
+        43643100,
+        10447700
+      ]
+    },
+    "internalEvidence": {
+      "pair": "B",
+      "durationNs": 445319400,
+      "peerSpinReads": 223,
+      "peerTimerReads": 1
+    },
+    "replaced": false
+  },
+  "concurrentDiagnostic": {
+    "seconds": 360,
+    "testWindowUsed": false,
+    "modelUsed": false,
+    "formalCredit": 0,
+    "commonStart": true,
+    "distinctPhysicalCores": 4,
+    "combinedPass": null,
+    "pairs": {
+      "A": {
+        "spinOver100": 4,
+        "timerOver100": 46,
+        "countedIntervals": 311203,
+        "jointMaxNs": 94460600,
+        "jointOver100": 0,
+        "peer": "B",
+        "peerQualifyingWindowCount": 0,
+        "peerInteriorReads": [],
+        "peerBlindUpperNs": [],
+        "status": "no-over-limit-window"
+      },
+      "B": {
+        "spinOver100": 11,
+        "timerOver100": 46,
+        "countedIntervals": 302677,
+        "jointMaxNs": 185695200,
+        "jointOver100": 2,
+        "peer": "A",
+        "peerQualifyingWindowCount": 2,
+        "peerInteriorReads": [
+          75,
+          94
+        ],
+        "peerBlindUpperNs": [
+          2000500,
+          2001400
+        ],
+        "status": "interior-read-in-every-window"
+      }
+    },
+    "preflight": {
+      "warmupMs": 2000,
+      "readyBeforeMs": 500,
+      "firstSamplesVerified": 4
+    }
   }
 }
