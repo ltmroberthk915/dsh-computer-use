@@ -304,6 +304,16 @@
       "firstSamplesVerified": 4
     }
   },
+  "offlineReview": {
+    "modelUsed": false,
+    "testWindowUsed": false,
+    "formalCredit": 0,
+    "coldStartSimulations": { "completed": 4, "staleRejected": 12 },
+    "finalButtonSimulations": { "cases": 6, "blockedResubmissionsPerCase": 2 },
+    "observerExitSimulations": 4,
+    "reconciledArchivesIncludingFailures": 8,
+    "preparedQueue": { "blockSizes": [15, 15, 15, 15], "boundObserverFiles": 8, "submissions": 0 }
+  },
   "dualPerformanceCoreProbe": {
     "modelUsed": false,
     "testWindowUsed": false,
