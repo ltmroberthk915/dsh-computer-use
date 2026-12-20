@@ -13,9 +13,9 @@ header section{font-variant-numeric:tabular-nums}
 header summary{padding-block:3px}
 header details[open]{padding-bottom:10px}
 #protocol-60{margin-block:16px 22px}
-#pairing-60 table{width:100%;max-width:32rem;border-collapse:collapse;margin-block:8px}
-#pairing-60 :is(td,th){text-align:end;padding:5px 3px;border-bottom:1px solid color-mix(in srgb,currentColor 17%,transparent)}
-#pairing-60 th:first-child{text-align:start}
+:is(#pairing-60,#clock-60) table{width:100%;max-width:32rem;border-collapse:collapse;margin-block:8px}
+:is(#pairing-60,#clock-60) :is(td,th){text-align:end;padding:5px 3px;border-bottom:1px solid color-mix(in srgb,currentColor 17%,transparent)}
+:is(#pairing-60,#clock-60) th:first-child{text-align:start}
 .latest .probe-steps{padding-inline-start:1.6em;margin-block:10px}
 .probe-steps b{white-space:nowrap}
 @media(pointer:coarse){header summary{padding-block:10px}}
@@ -23,7 +23,7 @@ header details[open]{padding-bottom:10px}
 <body><nav aria-label="报告与项目"><a href="https://github.com/ltmroberthk915/dsh-computer-use/tree/gh-pages">方法与边界</a><a href="stability.json">历史对照数据</a><a href="first-study.html">首轮实验</a><a href="https://github.com/ltmroberthk915/dsh-computer-use">项目 ↗</a></nav><header><strong>跟随官方 Computer Use 演进的社区前瞻改进版</strong><br>独立项目 · Windows 单机测试 · 5.0 暂缓交付，未发布
 <section id="protocol-60" aria-label="60 轮验收计划">
 <p><strong>60 轮对照尚未启动</strong>　2026 年 12 月 20 日 · 0/60 轮 · 0/30 有效配对</p>
-<p>两次调度诊断的最大共同空档分别为 <b>140.013 毫秒</b> 和 <b>115.237 毫秒</b>，均超过 100 毫秒上限。工具演练中，WinForms 首次读取失败。当前候选尚无整轮对照成绩，无法判断是否达到稳定的帕累托改进。</p>
+<p>三组纯计时诊断各有一次共同空档超过 100 毫秒。最新一组为 101.859 毫秒，未通过。固定窗口身份的 .NET 预检记录为 90.864 毫秒，未验证真实窗口焦点。工具演练中，WinForms 首次读取失败。当前候选尚无整轮对照成绩，无法判断是否达到稳定的帕累托改进。</p>
 <details id="pairing-60">
 <summary>30 对任务如何分配，怎样算通过？</summary>
 <p>每对任务由安装版 4.0.6 和 5.0 严格后台候选各做一轮。两版均采用独立模式，分别固定构建。计划使用国际版 WorkBuddy AI · DeepSeek-V4.1-Flash · Max，每次发送前核验。</p>
@@ -39,11 +39,22 @@ header details[open]{padding-bottom:10px}
 <p>双方须有完整的用量和双路前台证据，均不得重复保存。候选每轮还须答对且不抢焦点。回合内联合采样空档上界超过 100 毫秒即停批。历史结果不补入新计划。</p>
 </details>
 <details id="clock-60">
-<summary>两次 360 秒调度诊断为何未通过？</summary>
+<summary>双路采样对照 · 每次 360 秒</summary>
+<p>每一行都是一次独立实测。前三列数值分别表示主路、副路和两路合并后超过 100 毫秒的次数。末列是联合最大空档上界，单位为毫秒。</p>
+<table aria-label="双路采样对照 · 每次 360 秒"><thead><tr><th scope="col">配置</th><th scope="col">主路</th><th scope="col">副路</th><th scope="col">联合</th><th scope="col">最大</th></tr></thead><tbody><tr><th scope="row">各固定一核</th><td>3</td><td>48</td><td>1</td><td>115.237</td></tr><tr><th scope="row">各固定一核 · .NET</th><td>2</td><td>46</td><td>0</td><td>90.864</td></tr><tr><th scope="row">跨核调度</th><td>2</td><td>26</td><td>1</td><td>113.893</td></tr><tr><th scope="row">延迟后短时自旋</th><td>3</td><td>21</td><td>1</td><td>101.859</td></tr></tbody></table>
+<p>这些诊断没有操作真实窗口或调用模型。纯计时统计与 360 秒区间相交的间隔，.NET 同时统计预热和收尾。各次负载可能不同，不计入 60 轮，也不能证明后台不抢焦点。最后一组触发 21 次短时自旋，在第 278.777 秒仍留下 101.859 毫秒的共同空档。发现延迟后加速无法补回已经错过的读数。</p>
+<details id="readings-60"><summary>查看各次采样范围和间隔数</summary>
+<p><b>各固定一核</b> · 305,527 个联合间隔。只运行计时循环。主路持续自旋，副路使用独立计时器。</p>
+<p><b>各固定一核 · .NET</b> · 290,316 个联合间隔。运行 .NET 采样和时间戳转换。窗口身份固定，未启用真实窗口查询或前台事件监听。</p>
+<p><b>跨核调度</b> · 297,407 个联合间隔。主路保持原配置，副路可在 8 个同类核心上调度。这里仅核验起止时刻的调度范围。</p>
+<p><b>延迟后短时自旋</b> · 309,272 个联合间隔。副路发现一次实际点距超过 100 毫秒后自旋 1 秒。触发空档保留在统计中。</p>
+</details>
+<p><b>此前的双路自旋诊断</b></p>
 <p>未运行测试窗口或模型。两路各以 2 毫秒为目标间隔，共取得 348,806 个时钟读数。合并后仍有一次空档超限，最长 140.013 毫秒。第三路辅助读数也未覆盖该空档，且不参与判定。</p>
 <p>会话输入标记发生了变化，静置条件未满足。这个标记只记录是否变化，无法确定来源或解释空档。纯计时没有观测窗口焦点，不能据此推断发生了切窗或整机暂停。</p>
-<p>另一次 360 秒测试把两路放在不同类型的物理核心上。一路持续读取高精度时钟，另一路由私有计时器唤醒。两路合计约占 0.93 个逻辑核，最大联合间隔上界为 115.237 毫秒，仍有一次超过上限。该次不读取输入标记。两次测试的调度方式和系统负载条件不同，不能据此断定哪一种更稳定。</p>
+<p>表中第一行把两路放在不同类型的物理核心上。一路持续读取高精度时钟，另一路由私有计时器唤醒。两路合计约占 0.93 个逻辑核，最大联合间隔上界为 115.237 毫秒，仍有一次超过上限。该次不读取输入标记。两次测试的调度方式和系统负载条件不同，不能据此断定哪一种更稳定。</p>
 </details>
+<details id="boundary-60"><summary>离线复现 · 短暂切窗与超长回执</summary><p>一次离线模拟在轮末前短暂切走又切回。采集线程读完系统计时后延迟 34 毫秒，旧算法误判为没有切窗。新算法记录计时读取前后的时间，按 32 毫秒的保守余量计算事件范围。模拟事件可能出现在第 145 至 212 毫秒，横跨第 179 毫秒的轮末，因此标为证据不足。32 毫秒是本次测试的假设。旧记录缺少这些字段，维持原批结论。若只收到返回原窗口的通知，且该路没有收到先前的切出通知，也会标为证据不足。若短暂切换恰好落在两次采样之间且通知全部丢失，仍可能漏检。</p><p>另一次离线检查覆盖超长操作回执。严格后台模式的写入回执超出显示上限时，仅返回结果未确认的警告与释放状态，并阻止同一轮再次写入。释放桌面不等于业务已成功。尚未取得真实模型的节省幅度。</p></details>
 <details id="guard-60">
 <summary>工具演练 · WPF 通过 3 次，WinForms 首读失败</summary>
 <p>WinForms 首次读取时报告快照失效（<code>STALE_SNAPSHOT</code>），写入 0 次。随后在准备 VS Code 时手动停止了演练。VS Code 和 Chrome 本批均无结果。</p>

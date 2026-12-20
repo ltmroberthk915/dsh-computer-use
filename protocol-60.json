@@ -6,24 +6,59 @@
   "eligibleForDelivery": false,
   "stablePareto": null,
   "scope": "standalone",
-  "arms": { "D": "4.0.6 installed", "B": "5.0 strict background candidate" },
-  "model": ["WorkBuddy AI", "DeepSeek-V4.1-Flash", "Max"],
+  "arms": {
+    "D": "4.0.6 installed",
+    "B": "5.0 strict background candidate"
+  },
+  "model": [
+    "WorkBuddy AI",
+    "DeepSeek-V4.1-Flash",
+    "Max"
+  ],
   "planned": 60,
   "plannedPairs": 30,
   "baseline": 0,
   "candidate": 0,
   "pairs": 0,
-  "samples": { "forms": 7, "wpf": 7, "code": 8, "web": 8 },
-  "firstSamples": { "forms": 3, "wpf": 4, "code": 4, "web": 4 },
-  "secondSamples": { "forms": 4, "wpf": 3, "code": 4, "web": 4 },
-  "blockTurns": { "D1": 15, "B1": 15, "B2": 15, "D2": 15 },
+  "samples": {
+    "forms": 7,
+    "wpf": 7,
+    "code": 8,
+    "web": 8
+  },
+  "firstSamples": {
+    "forms": 3,
+    "wpf": 4,
+    "code": 4,
+    "web": 4
+  },
+  "secondSamples": {
+    "forms": 4,
+    "wpf": 3,
+    "code": 4,
+    "web": 4
+  },
+  "blockTurns": {
+    "D1": 15,
+    "B1": 15,
+    "B2": 15,
+    "D2": 15
+  },
   "limitMs": 100,
   "timeoutMs": 300000,
   "drainMs": 120000,
   "requestLimit": 30,
   "acceptance": {
-    "perScene": ["all", "baseline-first", "candidate-first"],
-    "metrics": ["accuracy >= baseline", "median turn time <= baseline", "median total tokens <= baseline"],
+    "perScene": [
+      "all",
+      "baseline-first",
+      "candidate-first"
+    ],
+    "metrics": [
+      "accuracy >= baseline",
+      "median turn time <= baseline",
+      "median total tokens <= baseline"
+    ],
     "strictImprovementsRequiredPerGroup": 1,
     "allTurnsIncluded": true,
     "fixedBuildPerArm": true,
@@ -63,17 +98,36 @@
     "countedIntervals": 305527,
     "jointMaxNs": 115236900,
     "above100": 1,
-    "cpuCores": { "spin": 0.92305, "timer": 0.0089 },
+    "cpuCores": {
+      "spin": 0.92305,
+      "timer": 0.0089
+    },
     "cadencePass": false
   },
   "guardBatch": {
     "phase": "stopped",
     "modelTurns": 0,
     "formalCredit": 0,
-    "wpf": { "passed": 3, "savesEach": 1, "activationsEach": 0, "receiptsVerified": 3 },
-    "forms": { "phase": "failed", "stage": "initial read", "error": "STALE_SNAPSHOT", "writes": 0 },
-    "code": { "phase": "stopped-by-user-during-setup", "result": null },
-    "web": { "phase": "no-result", "result": null }
+    "wpf": {
+      "passed": 3,
+      "savesEach": 1,
+      "activationsEach": 0,
+      "receiptsVerified": 3
+    },
+    "forms": {
+      "phase": "failed",
+      "stage": "initial read",
+      "error": "STALE_SNAPSHOT",
+      "writes": 0
+    },
+    "code": {
+      "phase": "stopped-by-user-during-setup",
+      "result": null
+    },
+    "web": {
+      "phase": "no-result",
+      "result": null
+    }
   },
   "wpfGuard": {
     "includedInGuardBatch": true,
@@ -84,12 +138,99 @@
     "formalCredit": 0,
     "receiptWithheldUntilAfterReplayChecks": true,
     "sameTurnReleaseAndReconnect": true,
-    "rejectedReplayBindings": ["window-and-control-id", "fresh-target"],
+    "rejectedReplayBindings": [
+      "window-and-control-id",
+      "fresh-target"
+    ],
     "saves": 1,
     "activations": 0,
     "receiptVerified": true,
     "focusOk": true,
     "maxGapMs": 6,
     "passed": true
+  },
+  "observerComparison": {
+    "modelUsed": false,
+    "realWindows": false,
+    "formalCredit": 0,
+    "limitMs": 100,
+    "requestedPeriodMs": 2,
+    "runs": [
+      {
+        "label": "各固定一核",
+        "stage": "纯计时",
+        "policy": "各固定一核",
+        "seconds": 360,
+        "primaryOver100": 3,
+        "witnessOver100": 48,
+        "jointOver100": 1,
+        "jointMaxNs": 115236900,
+        "intervals": 305527,
+        "jointWithinLimit": false,
+        "scope": "只运行计时循环。主路持续自旋，副路使用独立计时器。"
+      },
+      {
+        "label": "各固定一核 · .NET",
+        "stage": "固定窗口身份",
+        "policy": "各固定一核",
+        "seconds": 360,
+        "primaryOver100": 2,
+        "witnessOver100": 46,
+        "jointOver100": 0,
+        "jointMaxNs": 90863900,
+        "intervals": 290316,
+        "jointWithinLimit": true,
+        "scope": "运行 .NET 采样和时间戳转换。窗口身份固定，未启用真实窗口查询或前台事件监听。"
+      },
+      {
+        "label": "跨核调度",
+        "stage": "纯计时",
+        "policy": "允许同类核迁移",
+        "seconds": 360,
+        "primaryOver100": 2,
+        "witnessOver100": 26,
+        "jointOver100": 1,
+        "jointMaxNs": 113892700,
+        "intervals": 297407,
+        "jointWithinLimit": false,
+        "scope": "主路保持原配置，副路可在 8 个同类核心上调度。这里仅核验起止时刻的调度范围。"
+      },
+      {
+        "label": "延迟后短时自旋",
+        "stage": "纯计时",
+        "policy": "允许同类核迁移",
+        "seconds": 360,
+        "primaryOver100": 3,
+        "witnessOver100": 21,
+        "jointOver100": 1,
+        "jointMaxNs": 101859300,
+        "intervals": 309272,
+        "jointWithinLimit": false,
+        "scope": "副路发现一次实际点距超过 100 毫秒后自旋 1 秒。触发空档保留在统计中。",
+        "triggerCount": 21,
+        "spinWindowNs": 20517289200
+      }
+    ]
+  },
+  "hookTimingRegression": {
+    "synthetic": true,
+    "formalCredit": 0,
+    "callbackIntervalMs": [
+      145,
+      212
+    ],
+    "turnEndMs": 179,
+    "before": "misclassified-as-clean",
+    "after": "unknown",
+    "tickAllowanceMs": 32,
+    "historicalReclassified": false
+  },
+  "receiptLimitRegression": {
+    "synthetic": true,
+    "formalCredit": 0,
+    "scope": "strict standalone UIA writes",
+    "unit": "UTF-16 code units",
+    "overLimit": "unconfirmed",
+    "sameTurnRetry": "blocked"
   }
 }
