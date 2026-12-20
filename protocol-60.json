@@ -303,5 +303,40 @@
       "readyBeforeMs": 500,
       "firstSamplesVerified": 4
     }
+  },
+  "dualPerformanceCoreProbe": {
+    "modelUsed": false,
+    "testWindowUsed": false,
+    "formalCredit": 0,
+    "seconds": 360,
+    "streams": 2,
+    "requestedPeriodMs": 2,
+    "limitMs": 100,
+    "configuration": "two independent busy polling threads on separate performance cores",
+    "distinctFromConcurrent": true,
+    "predeclared": true,
+    "earlierIndividualGapCount": 15,
+    "earlierPeerObservedCount": 15,
+    "standaloneOver100": [
+      0,
+      5
+    ],
+    "jointOver100": 0,
+    "jointMaxNs": 64123000,
+    "intervals": 342860,
+    "meanCpuCores": 1.844,
+    "cadencePass": true,
+    "managedPreflight": {
+      "syntheticWindows": true,
+      "hooks": false,
+      "formalCredit": 0,
+      "seconds": 360,
+      "jointMaxNs": 69282900,
+      "jointOver100": 0,
+      "intervals": 336201,
+      "timingPass": true,
+      "spinOver100": 7,
+      "peerOver100": 3
+    }
   }
 }
