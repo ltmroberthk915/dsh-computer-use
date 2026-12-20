@@ -24,7 +24,7 @@ assert.match(worker, /return KitePointerPainter\.RenderPreview\(dpiScale, holdin
   'live AgentPointer delegates to this exact painter')
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-pointer-painter-'))
 const source = path.join(temp, 'PointerFixture.cs'), exe = path.join(temp, 'PointerFixture.exe')
-const output = path.resolve(process.argv[2] || new URL('agent-pointer-preview', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'))
+const output = path.resolve(process.argv[2] || process.env.DSH_CU_VISUAL_OUTPUT || path.join(import.meta.dirname, 'agent-pointer-preview'))
 fs.mkdirSync(output, { recursive: true })
 fs.writeFileSync(source, `using System;
 using System.Drawing;

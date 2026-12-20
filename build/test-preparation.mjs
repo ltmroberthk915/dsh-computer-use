@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-preparation-'))
 const source = path.resolve(import.meta.dirname, '../lib/core/worker.cs')
-const evidence = path.join(import.meta.dirname, 'preparation-evidence')
+const evidence = path.resolve(process.env.DSH_CU_VISUAL_OUTPUT || path.join(import.meta.dirname, 'preparation-evidence'))
 const win = process.env.WINDIR || 'C:/Windows'
 const gac = path.join(win, 'Microsoft.NET/assembly/GAC_MSIL')
 const refs = ['System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Web.Extensions.dll', 'System.Windows.Forms.dll',

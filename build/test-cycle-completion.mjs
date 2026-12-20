@@ -11,6 +11,8 @@ const fresh = async () => {
 }
 {
   const { gate, claim, id } = await fresh()
+  const turn = gate.inputTurn(claim)
+  assert.ok(turn && Object.isFrozen(turn))
   const token = gate.beginCompletion(claim, id)
   assert.equal(gate.state(), 'releasing')
   assert.throws(() => gate.open(claim, () => {}), e => e.code === 'COMPUTER_CYCLE_RELEASING')
@@ -24,6 +26,16 @@ const fresh = async () => {
   assert.notEqual(gate.snapshot().id, id)
   assert.throws(() => gate.assertOwnership(claim, id), e => e.code === 'COMPUTER_OWNER_CHANGED')
   gate.assertOwnership(claim, gate.snapshot().id)
+  gate.noteTurnStart('unrelated')
+  assert.equal(gate.inputTurn(gate.claim({ session: 'chat', agent: 'agent' })), turn)
+  assert.equal(gate.inputTurn(gate.claim({ session: 'chat', agent: 'other' })), null)
+  gate.noteTurnStart('chat')
+  assert.equal(gate.inputTurn(claim), null)
+  const next = gate.claim({ session: 'chat', agent: 'agent' })
+  await gate.open(next, () => ({ opened: true }))
+  assert.ok(gate.inputTurn(next))
+  assert.notEqual(gate.inputTurn(next), turn)
+  assert.equal(gate.inputTurn(claim), null)
   passed++
 }
 {

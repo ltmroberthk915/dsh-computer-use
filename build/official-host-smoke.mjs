@@ -45,7 +45,7 @@ execFileSync(path.join(framework, 'csc.exe'), ['/nologo', '/target:winexe', ...r
 const child = spawn(exe, [win, clicked], { windowsHide: false, stdio: 'ignore' })
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
 const ctx = new Context()
-const agent = { inbox: { nextStep: [], nextTurn: [] }, id: 'isolated', session: { id: 'test', append () {} }, ctx }
+const agent = { inbox: { nextStep: [], nextTurn: [] }, id: 'isolated', session: { id: 'test', header: { origin: 'user' }, append () {} }, ctx }
 ctx.provide('agents', { list: () => [agent], get: id => id === agent.id ? agent : undefined, turnBoundaryOf: () => ({ openTurnStartSeq: 1, lastTurn: 1 }) })
 ctx.provide('systemPrompt', { tools () {}, getSectionOrder: () => 1, section: () => () => {}, register: () => () => {} })
 for (const plugin of [Subprocess, Tools, ComputerUseRegistry]) await ctx.plugin(plugin).await()
@@ -86,6 +86,7 @@ const cu = new ComputerUse()
 cu.on('action', e => events.push(e.op))
 const coord = installCuaCoordinator(ctx, {
   cu, config: { automationMode: 'autonomous' },
+  claimOf: () => ({ sessionKey: agent.id, turn: allowed ? 2 : 1 }),
   hooks: { onStart () {}, onEnd () {}, assertOwnership () {}, contextOf: () => ({}), askBlocked: () => null },
   ensureCycle: async () => ({}), checkSkill: () => acknowledged ? null : 'FIXTURE_REQUIRES_RECEIPT', approval: () => ({}), audit: e => audit.push(e),
 })

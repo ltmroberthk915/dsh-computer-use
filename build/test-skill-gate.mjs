@@ -12,7 +12,7 @@ const F = {
   gate: path.join(ROOT, 'lib/skill-gate.js'),
   index: path.join(ROOT, 'lib/index.js'),
   tools: path.join(ROOT, 'lib/tools.js'),
-  skill: path.join(ROOT, 'skills/computer-use/SKILL.md'),
+  skill: path.join(ROOT, 'skills/windows-computer-use-plus/SKILL.md'),
 }
 const read = (p) => fs.readFileSync(p, 'utf8')
 const SRC = Object.fromEntries(Object.entries(F).map(([k, p]) => [k, read(p)]))

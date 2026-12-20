@@ -59,10 +59,10 @@ index a8f72c3..e7d95dd 100644
          var number = double.NaN;
          if (value.ValueKind == JsonValueKind.Number) { if (!value.TryGetDouble(out number)) number = double.NaN; }
 diff --git a/DesktopExecutor.cs b/DesktopExecutor.cs
-index d96f13a..310db1b 100644
+index 880c8b6..c26260e 100644
 --- a/DesktopExecutor.cs
 +++ b/DesktopExecutor.cs
-@@ -408,7 +408,7 @@ internal sealed partial class DesktopExecutor(MtaDispatcher mta, StaDispatcher s
+@@ -411,7 +411,7 @@ internal sealed partial class DesktopExecutor(MtaDispatcher mta, StaDispatcher s
                  {
                      await mta.Invoke(() => { act(); return true; }, cancellation);
                      record(target);
@@ -72,10 +72,10 @@ index d96f13a..310db1b 100644
              }
              case "setValue":
 diff --git a/Input.cs b/Input.cs
-index daf6a12..6e2abd8 100644
+index 7e46127..a505e9d 100644
 --- a/Input.cs
 +++ b/Input.cs
-@@ -559,6 +559,14 @@ internal static class Input
+@@ -538,6 +538,14 @@ internal static class Input
          var recipient = MouseRecipient(window, screen, context);
          WindowMousePoint(window, recipient, screen);
          var pressed = WindowModifiers(window, modifiers);

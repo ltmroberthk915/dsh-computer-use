@@ -10,7 +10,7 @@ import { createCycleGate, agentKeyOf } from '../lib/cycle.js'
 import { createCycleLifecycle } from '../lib/cycle-lifecycle.js'
 import { createLeaveTimer } from '../lib/leave-timer.js'
 import { createTerminalCleanup } from '../lib/terminal-cleanup.js'
-import { registerTools } from '../lib/tools.js'
+import { registerTools, isSafetyRequest, isCycleStateOnly } from '../lib/tools.js'
 import { recoveryProblem } from '../lib/recovery.js'
 import { installToolExposure, ACTIVATION_TOOL } from '../lib/exposure.js'
 import { installAudit, appendGate, gateArgSummary, redactReasonText } from '../lib/audit.js'
@@ -20,7 +20,7 @@ import { readApprovalEnv, describeApprovalEnv } from '../lib/approval-env.js'
 const SOURCE_URL = new URL(process.argv[2] ? pathToFileURL(path.resolve(process.argv[2])).href : '../lib/index.js', import.meta.url)
 const source = fs.readFileSync(SOURCE_URL, 'utf8')
 const fluent = new Proxy(function () { return fluent }, { get() { return fluent } })
-function harness(legacyTimeout) {
+function harness(legacyTimeout, desktopMode = 'standalone') {
   let cu, gate, now = 1000000
   const timers = new Set(), handlers = new Map(), definitions = new Map()
   const state = { stop: false, exited: false, lit: false, calls: [], steers: [], policy: 'allow' }
@@ -76,18 +76,18 @@ function harness(legacyTimeout) {
   // module-scope `asker` the question path reads at call time, so a no-op inject would leave
   // `computer_ask` unable to ask at all. `settings` is stubbed for the same reason.
   const services = { userQuestions: { ask: async () => ({ answers: [{ id: 'computer_ask', selected: [] }] }) }, settings: { register() {} } }
-  const ctx = { logger: () => log, inject: (names, cb) => { const child = { ...services }; try { cb(child) } catch { /* a stub service may be too thin: this file is not about that wiring */ } }, effect() {}, on: (name, fn) => handlers.set(name, fn), tools: { register: def => definitions.set(def.name, def) } }
+  const ctx = { get: name => name === 'computerUse' ? { providerName: state.provider } : undefined, logger: () => log, inject: (names, cb) => { const child = { ...services }; try { cb(child) } catch { /* a stub service may be too thin: this file is not about that wiring */ } }, effect() {}, on: (name, fn) => handlers.set(name, fn), tools: { register: def => definitions.set(def.name, def) } }
   const fakeFs = { existsSync: p => path.basename(p) === 'STOP' ? state.stop : path.basename(p) === 'EXITED' ? state.exited : false, readFileSync: () => '' }
   // `import.meta` IS MODULE-ONLY SYNTAX and this harness evaluates the file as a function body, so the
   // occurrence is rewritten to the module's real URL rather than banned from the plugin: an assertion
   // that the module may never learn where it lives would be a rule about the harness, not about the
   // product. Rewriting keeps `new URL(..., import.meta.url)` resolving exactly as it does in production.
   const prelude = source.replace(/^import .+$/gm, '').replace(/^export /gm, '').replaceAll('import.meta.url', JSON.stringify(SOURCE_URL.href))
-  const apply = new Function('defineTool', 'Schema', 'ComputerUse', 'policyDecision', 'acknowledge', 'isAcked', 'ACK_HINT', 'isDrivingCall', 'mkDataDir', 'snapshotPath', 'installAudit', 'registerTools', 'fs', 'os', 'path', 'createCycleGate', 'agentKeyOf', 'setTimeout', 'clearTimeout', 'Date', 'recoveryProblem', 'installHumanAttention', 'fileURLToPath', 'installToolExposure', 'scopeOf', 'ACTIVATION_TOOL', 'createCycleLifecycle', 'createLeaveTimer', 'createTerminalCleanup', 'installArgumentRecovery', 'hostLlm', 'installApprovalAttribution', 'readApprovalEnv', 'describeApprovalEnv', 'ACTUATION_TOOLS', 'appendGate', 'gateArgSummary', 'redactReasonText', prelude + '\nreturn apply;')(
-    def => def, fluent, FakeCU, () => ({ kind: state.policy }), () => true, () => true, '', () => false, () => '', () => '', installAudit, registerTools, fakeFs, os, path, (...args) => (gate = createCycleGate(...args)), agentKeyOf, fakeSetTimeout, fakeClearTimeout, fakeDate, recoveryProblem, () => {}, fileURLToPath, installToolExposure, () => undefined, ACTIVATION_TOOL, createCycleLifecycle, createLeaveTimer, createTerminalCleanup, () => {}, {}, () => {}, readApprovalEnv, describeApprovalEnv, ACTUATION_TOOLS, appendGate, gateArgSummary, redactReasonText)
+  const apply = new Function('defineTool', 'Schema', 'ComputerUse', 'policyDecision', 'acknowledge', 'isAcked', 'ACK_HINT', 'isDrivingCall', 'mkDataDir', 'snapshotPath', 'installAudit', 'registerTools', 'isSafetyRequest', 'isCycleStateOnly', 'fs', 'os', 'path', 'createCycleGate', 'agentKeyOf', 'setTimeout', 'clearTimeout', 'Date', 'recoveryProblem', 'installHumanAttention', 'fileURLToPath', 'installToolExposure', 'scopeOf', 'ACTIVATION_TOOL', 'createCycleLifecycle', 'createLeaveTimer', 'createTerminalCleanup', 'installArgumentRecovery', 'hostLlm', 'installApprovalAttribution', 'readApprovalEnv', 'describeApprovalEnv', 'ACTUATION_TOOLS', 'appendGate', 'gateArgSummary', 'redactReasonText', prelude + '\nreturn apply;')(
+    def => def, fluent, FakeCU, () => ({ kind: state.policy }), () => true, () => true, '', () => false, () => '', () => '', installAudit, registerTools, isSafetyRequest, isCycleStateOnly, fakeFs, os, path, (...args) => (gate = createCycleGate(...args)), agentKeyOf, fakeSetTimeout, fakeClearTimeout, fakeDate, recoveryProblem, () => {}, fileURLToPath, installToolExposure, () => undefined, ACTIVATION_TOOL, createCycleLifecycle, createLeaveTimer, createTerminalCleanup, () => {}, {}, () => {}, readApprovalEnv, describeApprovalEnv, ACTUATION_TOOLS, appendGate, gateArgSummary, redactReasonText)
   // This fixture tests lifecycle ordering in the supported legacy registration mode;
   // actual scoped activation is tested separately against the host ToolRuntime.
-  apply(ctx, { enabled: true, progressiveTools: false, automationMode: 'standard', calmAfterMs: legacyTimeout, maxActionsPerMinute: 60 })
+  apply(ctx, { enabled: true, desktopMode, progressiveTools: false, automationMode: 'standard', calmAfterMs: legacyTimeout, maxActionsPerMinute: 60 })
   const agent = { id: 'agentA', session: { id: 'A' }, status: 'running', inject() {}, steer: m => state.steers.push(m), cancel() {} }
   const exec = { name: 'computer_state', arguments: { windows: true }, session: 'A', agent }
   const preFor = e => handlers.get('tools/pre-execute')(e, () => ({ kind: 'allow' }))
@@ -104,6 +104,35 @@ function harness(legacyTimeout) {
 }
 const settle = () => new Promise(r => setTimeout(r, 60))
 const wakes = h => h.state.steers.filter(m => m.source.summary === 'computer-use resumed').length
+
+// A provider may appear while the desktop settings page is open. A previously
+// approved local tool must still refuse at dispatch and leave the brake usable.
+{
+  const h = harness(0)
+  const inspect = () => h.definitions.get('computer_ctrl').execute({ action: 'backend' }, h.exec)
+  assert.equal((await inspect()).primary, 'community')
+  assert.equal(h.pre().kind, 'allow')
+  h.state.provider = 'dsh-cua'
+  assert.equal((await inspect()).primary, 'unavailable')
+  assert.match((await inspect()).guide, /turn off official/i)
+  assert.equal(h.pre().kind, 'deny')
+  await assert.rejects(h.run(), { code: 'CUA_PROVIDER_CONFLICT' })
+  for (const action of ['backend', 'stop', 'exit', 'release']) {
+    assert.equal(h.preFor({ ...h.exec, name: 'computer_ctrl', arguments: { action } }).kind, 'allow')
+  }
+  assert.equal(h.preFor({ ...h.exec, name: 'computer_ctrl', arguments: { action: 'calibrate' } }).kind, 'deny')
+  assert.deepEqual(h.state.calls, [])
+}
+{
+  // No guard API in this fixture. Missing official services never select local.
+  const h = harness(0, 'enhanced')
+  assert.deepEqual([...h.definitions.keys()].sort(), ['computer_ask', 'computer_ctrl', 'computer_use_activate'])
+  assert.equal(h.pre().kind, 'deny')
+  assert.equal(h.preFor({ ...h.exec, name: 'computer_batch', arguments: { actions: [] } }).kind, 'deny')
+  assert.equal(h.preFor({ ...h.exec, name: 'computer_ctrl', arguments: { action: 'calibrate' } }).kind, 'deny')
+  assert.equal((await h.definitions.get('computer_ctrl').execute({ action: 'backend' }, h.exec)).primary, 'unavailable')
+  assert.deepEqual(h.state.calls, [])
+}
 
 // A previously saved finite setting must not silently restore an expiry after upgrade.
 for (const legacy of [600000, 1, 0]) {

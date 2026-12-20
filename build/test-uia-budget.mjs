@@ -8,8 +8,15 @@ import { workerReferences } from '../lib/core/native-runtime.js'
 const source = path.resolve(import.meta.dirname, '../lib/core/worker.cs')
 const text = fs.readFileSync(source, 'utf8')
 const query = text.slice(text.indexOf('static Dictionary<string, object> Uia('), text.indexOf('// Observed native identities'))
-const matches = text.slice(text.indexOf('static List<AutomationElement> FindUiMatches('), text.indexOf('static Dictionary<string, object> UiaAct('))
-assert.doesNotMatch(query + matches, /\.FindAll\(|\.FindFirst\(/, 'queries do not create unbounded child collections before budget checks')
+// Both selector methods end before SafeElemDict. The later background writer
+// resolves an already observed runtime ID on its own COM client.
+const start = text.indexOf('static List<AutomationElement> FindUiMatches(')
+const end = text.indexOf('static Dictionary<string, object> SafeElemDict(', start)
+assert.ok(start >= 0 && end > start, 'missing UIA selector methods')
+const matches = text.slice(start, end)
+assert.match(matches, /return FindUiMatchesBudgeted\([\s\S]*static List<AutomationElement> FindUiMatchesBudgeted\([\s\S]*UiWalkBounded\(start, depth, maxNodes, limit, budget,/,
+  'selector searches must use the bounded traversal with both node and result limits')
+assert.doesNotMatch(query + matches, /\.(?:FindAll|FindFirst)\s*\(/, 'queries do not create unbounded child collections before budget checks')
 assert.match(query, /ValidateUiQueryScope\([\s\S]*UiQueryRoot\(/, 'scope guard precedes first provider query')
 assert.doesNotMatch(query, /AutomationElement\.RootElement/, 'unscoped desktop traversal removed')
 const anchor = text.slice(text.indexOf('static AutomationElement UiQueryRoot('), text.indexOf('// Generic only so deterministic fake trees'))

@@ -261,7 +261,7 @@ const apply = new Function(
   ACTIVATION_TOOL, createCycleLifecycle, createLeaveTimer, createTerminalCleanup,
   noop, {}, installApprovalAttribution, readApprovalEnv, describeApprovalEnv, ACTUATION_TOOLS, appendGate, gateArgSummary, redactReasonText)
 apply(ctx, {
-  enabled: true, progressiveTools: false, automationMode: 'autonomous',
+  enabled: true, desktopMode: 'standalone', progressiveTools: false, automationMode: 'autonomous',
   maxActionsPerMinute: 60, snapshotDir: dataDir,
 })
 assert.ok(handlers.has('tools/pre-execute'), 'the gate must be registered')

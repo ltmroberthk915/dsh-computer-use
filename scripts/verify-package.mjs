@@ -30,7 +30,8 @@ for (const [source, binary] of [
   assert.equal(manifest.platform, 'win32')
   assert.equal(manifest.architecture, 'x64')
 }
-for (const file of ['lib/index.js', 'lib/approval-attribution.js', 'lib/core/native-runtime.js', 'lib/attention-native.js', 'skills/computer-use/SKILL.md', 'mcp/src/index.js']) assert(fs.existsSync(path.join(root, file)), file)
+for (const file of ['lib/index.js', 'lib/approval-attribution.js', 'lib/core/native-runtime.js', 'lib/attention-native.js', 'skills/windows-computer-use-plus/SKILL.md', 'mcp/src/index.js']) assert(fs.existsSync(path.join(root, file)), file)
+assert(!fs.existsSync(path.join(root, 'skills/computer-use/SKILL.md')), 'Do not shadow the official computer-use skill')
 // The npx entry is model-facing documentation: a bin that is absent, points at a missing file,
 // or lacks the node shebang is a broken promise that the marketplace cannot detect.
 const bins = pkg.bin ?? {}

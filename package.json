@@ -1,7 +1,7 @@
 {
   "name": "dsh-codex-style-computer-use",
-  "version": "4.0.6",
-  "description": "Windows desktop and browser-tab automation for DeepSeek Harness: per-control actions, exact scrolling, OCR, and the app windows or web pages the user cites with @. Includes a prebuilt Windows worker.",
+  "version": "5.0.0",
+  "description": "Independent community preview extending DeepSeek Harness built-in Computer Use for Windows with human handoff, background controls and action receipts. Includes OCR and a Chrome/Edge tab bridge.",
   "type": "module",
   "main": "lib/index.js",
   "bin": {
@@ -81,6 +81,9 @@
     "dsh",
     "dsh-plugin",
     "computer-use",
+    "dsh-cua-bundle",
+    "windows-automation",
+    "computer-use-preview",
     "windows",
     "gui-automation",
     "set-of-marks",

@@ -1,6 +1,6 @@
 # Zero-UIA apps: the WeChat 4.x case (measured 2026-11-04)
 
-A worked example of the SKILL.md "Zero-UIA applications" ladder. Names and numbers below are
+A worked example of the standalone guide's "Zero-UIA applications" ladder. Names and numbers below are
 what was actually measured on this machine; treat them as the pattern, not as constants.
 
 ## The signal

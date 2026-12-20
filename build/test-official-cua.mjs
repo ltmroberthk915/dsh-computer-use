@@ -41,8 +41,8 @@ const c = createCuaCoordinator(options)
     assert.equal(receipt.acknowledged, true)
     assert.deepEqual(receipt.backend, await ctrl.execute({ action: 'backend' }, { agent: a }))
     assert.equal(receipt.backend.entry, entry)
-    assert.equal(receipt.backend.primary, entry ? 'dsh-cua' : 'community')
-    assert.match(JSON.stringify(ctrl.output.render(args, receipt)), entry ? new RegExp(entry) : /community/)
+    assert.equal(receipt.backend.primary, entry ? 'dsh-cua' : 'unavailable')
+    assert.match(JSON.stringify(ctrl.output.render(args, receipt)), entry ? new RegExp(entry) : /unavailable/)
   }
   exposed = 'cua_run_code'
 }
@@ -115,13 +115,14 @@ diagnostic.dispose()
 assert.equal(c.backend({ agent: a }).primary, 'dsh-cua')
 assert.equal(c.backend({ agent: a }).entry, 'cua_run_code')
 assert.match(c.backend({ agent: a }).guide, /start with cua_run_code .*supplied cua object/)
+assert.equal(c.backend({ agent: a }, { withManual: true }).guide, undefined)
 assert.match(c.backend({ agent: a }).guide, /Never switch on denial, interruption or uncertain delivery/)
 exposed = 'cua'
 assert.match(c.backend({ agent: a }).guide, /start with cua .*Initialize the cua bridge/)
 exposed = 'cua_run_code'
 assert.equal(c.backend({ agent: a }).automaticReplay, false)
 exposed = null
-assert.equal(c.backend({ agent: a }).primary, 'community')
+assert.equal(c.backend({ agent: a }).primary, 'unavailable')
 assert.equal(c.backend({ agent: a }).entry, null)
 assert.doesNotMatch(c.backend({ agent: a }).guide, /start with cua/)
 registered = 'other'
@@ -265,6 +266,7 @@ assert.equal(handlers.guard(timeout), undefined)
 assert.equal((await pre(select(), never)).kind, 'deny')
 assert.equal((await pre(request('listApps'), async () => ({ kind: 'allow' }))).kind, 'allow')
 assert.match(bridge.backend(timeout).guide, /CUA_SELECTION_INCOMPLETE/)
+assert.match(bridge.backend(timeout, { withManual: true }).guide, /CUA_SELECTION_INCOMPLETE/)
 const same = { agent: { id: 'same session replacement' } }
 for (const method of ['computer_state', 'computer_window', 'computer_shot', 'computer_uia_act', 'computer_batch']) {
   assert.match(bridge.localBlocked(method, {}, same), /CUA_SELECTION_INCOMPLETE/)

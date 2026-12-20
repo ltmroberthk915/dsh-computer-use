@@ -1,3 +1,16 @@
+# 5.0.0 Preview
+
+An independent community preview of improvements to the built-in DeepSeek Harness Computer Use on Windows. The integration targets DSH Desktop 0.3.0-rc.4 x64. The package, browser extension and MCP server use the numeric version `5.0.0`.
+
+- **Default desktop mode changed.** In `enhanced`, DSH handles app selection, authorization, desktop actions, previews and animation. The extension adds `windows-computer-use-plus`, `computer_checkpoint` for the current agent and `computer_window_ocr` for its latest authorized window screenshot. The local desktop tool set requires a separate `standalone` profile with the official bundle disabled.
+- **Background controls.** The template uses `desktopMode: enhanced` and `strictBackground: false`. Enabling strict checks limits system input and explicit activation in enhanced mode. An app can still bring itself forward.
+- **Upgrade from 4.0.6.** To reproduce the 5.0 comparison settings, use a separate profile, disable built-in Computer Use, select `desktopMode: standalone` and `strictBackground: true`, and leave `workerExe` empty. Remove the old 4.0.5 `helperPath` override from the test profile. Reload the matching browser extension if needed.
+- **Distribution.** Look for `dsh-codex-style-computer-use-5.0.0.tgz` under `v5.0.0` in [GitHub Releases](https://github.com/ltmroberthk915/dsh-computer-use/releases). Verify the checksum before use. For [npm](https://www.npmjs.com/package/dsh-codex-style-computer-use?activeTab=versions), check `next` and `latest` independently. Check the version offered by each market before installing.
+
+5.0.0 Preview 是跟随 DSH 内置电脑操作演进的独立社区前瞻改进版。默认增强模式沿用 DSH 的应用授权和窗口操作，扩展提供操作回执、授权窗口截图 OCR 和可选的后台限制。严格后台默认关闭。4.0.6 用户如需复现 5.0 联测配置，请另建配置，关闭内置电脑操作，显式开启独立模式和严格后台，将 `workerExe` 留空。优先核对 GitHub Releases 的版本和校验值，npm 标签与市场版本以各自显示为准。
+
+[Install and migrate](README.md#install-and-migrate) · [安装与迁移](README.zh.md#安装与迁移)
+
 # 4.0.6
 
 Ship the Windows background-control patch sources and reproducible build instructions for DSH 0.3.0-rc.1. Keep the optional companion separate from the default provider. The existing 4.0.5 companion remains compatible.

@@ -2,7 +2,7 @@
 //
 // WHY THIS GUARD EXISTS (2026-10-01, the day this plugin was prepared for a public release):
 // `skill-gate.js` refuses every DRIVING call until the session produces a receipt phrase that exists
-// only inside `skills/computer-use/SKILL.md`. The host discovers skills through
+// only inside `skills/windows-computer-use-plus/SKILL.md`. The host discovers skills through
 // `@deepseek-ai/dsh-skill-filesystem`, which scans project/custom/user roots — never `node_modules`.
 // So "the file is in the tarball" does NOT mean "the model can read it": a fresh `dsh plugin add`
 // user gets driving tools locked by a manual nothing serves, with the deny hint pointing at a path no
@@ -26,8 +26,8 @@ const ROOT = path.resolve(import.meta.dirname, '..')
 const F = {
   index: path.join(ROOT, 'lib/index.js'),
   gate: path.join(ROOT, 'lib/skill-gate.js'),
-  skill: path.join(ROOT, 'skills/computer-use/SKILL.md'),
-  lifecycle: path.join(ROOT, 'skills/computer-use/references/lifecycle.md'),
+  skill: path.join(ROOT, 'skills/windows-computer-use-plus/SKILL.md'),
+  lifecycle: path.join(ROOT, 'skills/windows-computer-use-plus/references/lifecycle.md'),
 }
 const read = (p) => fs.readFileSync(p, 'utf8')
 const failures = []
@@ -86,8 +86,8 @@ function harness (skillMd) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-cu-skill-'))
   tempDirs.push(dir)
   fs.mkdirSync(path.join(dir, 'lib'), { recursive: true })
-  fs.mkdirSync(path.join(dir, 'skills', 'computer-use'), { recursive: true })
-  if (skillMd !== null) fs.writeFileSync(path.join(dir, 'skills', 'computer-use', 'SKILL.md'), skillMd)
+  fs.mkdirSync(path.join(dir, 'skills', 'windows-computer-use-plus'), { recursive: true })
+  if (skillMd !== null) fs.writeFileSync(path.join(dir, 'skills', 'windows-computer-use-plus', 'SKILL.md'), skillMd)
   const metaUrl = pathToFileURL(path.join(dir, 'lib', 'index.js')).href
   const modPath = path.join(dir, 'harness.mjs')
   fs.writeFileSync(modPath,
@@ -129,7 +129,7 @@ async function run (skillMd, service) {
 const good = await run(REAL_SKILL, undefined)
 const g = good.registered[0]
 t('shipped: exactly one skill is registered', good.registered.length === 1, `registered ${good.registered.length}`)
-t('shipped: the name comes from the frontmatter', g && g.name === 'computer-use', `name = ${g && g.name}`)
+t('shipped: the name comes from the frontmatter', g && g.name === 'windows-computer-use-plus', `name = ${g && g.name}`)
 t('shipped: the description is present and non-empty', g && typeof g.description === 'string' && g.description.length > 20, `description = ${g && g.description}`)
 t('shipped: the body KEEPS the receipt phrase the gate quotes (else every session locks forever)',
   g && PHRASE.length > 0 && g.content.includes(PHRASE), 'the registered body does not contain REQUIRED_PHRASE')
@@ -141,7 +141,7 @@ t('shipped: stale task-scoped release sentences are gone',
   'an old task-scoped release boundary is still shipped')
 t('shipped: the body is the manual, not the frontmatter', g && !/^---/.test(g.content) && /^#\s/.test(g.content.trimStart()), 'frontmatter leaked into the body')
 t('shipped: resourceBase points at the skill directory so references/*.md resolve',
-  g && g.resourceBase && g.resourceBase.kind === 'directory' && /skills[\\/]computer-use[\\/]?$/.test(g.resourceBase.path), `resourceBase = ${JSON.stringify(g && g.resourceBase)}`)
+  g && g.resourceBase && g.resourceBase.kind === 'directory' && /skills[\\/]windows-computer-use-plus[\\/]?$/.test(g.resourceBase.path), `resourceBase = ${JSON.stringify(g && g.resourceBase)}`)
 t('shipped: the registration is announced at info level',
   good.logs.some(([lvl]) => lvl === 'info'), 'no info line — a silent success is indistinguishable from a silent failure')
 
@@ -160,6 +160,10 @@ t('fixture: the description-stripping fixture really strips it', !/^description:
 t('guard: frontmatter without a description registers NOTHING and warns',
   missingDescription.registered.length === 0 && missingDescription.logs.some(([lvl]) => lvl === 'warn'),
   `registered ${missingDescription.registered.length}, warnings ${missingDescription.logs.length}`)
+
+const collision = await run(REAL_SKILL.replace(/^name:.*$/m, 'name: computer-use'), undefined)
+t('guard: an old extension manual cannot claim the official skill name',
+  collision.registered.length === 0 && collision.logs.some(([lvl]) => lvl === 'warn'), 'official skill name was reused')
 
 // ---- D. no frontmatter at all -> same refusal, no throw --------------------------------------------
 const bare = await run('# bare manual\n\nno frontmatter here\n', undefined)
@@ -184,8 +188,8 @@ t('guard: a register()-less service warns and continues',
 const { splitSkillFile } = good.mod
 const parsed = splitSkillFile(REAL_SKILL)
 t('parse: frontmatter keys are read as scalars',
-  parsed.data.name === 'computer-use' && typeof parsed.data.description === 'string' && parsed.data.description.length > 20, JSON.stringify(parsed.data))
-t('parse: a CRLF manual parses too', splitSkillFile(REAL_SKILL.replace(/\n/g, '\r\n')).data.name === 'computer-use', 'CRLF manual failed to parse')
+  parsed.data.name === 'windows-computer-use-plus' && typeof parsed.data.description === 'string' && parsed.data.description.length > 20, JSON.stringify(parsed.data))
+t('parse: a CRLF manual parses too', splitSkillFile(REAL_SKILL.replace(/\n/g, '\r\n')).data.name === 'windows-computer-use-plus', 'CRLF manual failed to parse')
 t('parse: a colon inside a value does not truncate it',
   splitSkillFile('---\nname: x\ndescription: A thing: with a colon.\n---\nbody\n').data.description === 'A thing: with a colon.', 'a colon truncated the value')
 t('parse: quoted values lose their quotes',

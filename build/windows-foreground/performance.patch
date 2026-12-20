@@ -1,0 +1,73 @@
+diff --git a/Accessibility.cs b/Accessibility.cs
+index e3febe7..b2c3bbf 100644
+--- a/Accessibility.cs
++++ b/Accessibility.cs
+@@ -24,6 +24,15 @@ internal static class Accessibility
+         TogglePattern.ToggleStateProperty, ExpandCollapsePattern.ExpandCollapseStateProperty,
+     ];
+ 
++    // Reuse the property request on this MTA, never a previous snapshot or its values.
++    [ThreadStatic] private static CacheRequest? observationRequest;
++    private static CacheRequest NewObservationRequest()
++    {
++        var cache = new CacheRequest { AutomationElementMode = AutomationElementMode.Full, TreeScope = TreeScope.Element };
++        foreach (var property in Properties.Concat(PatternActions.Patterns.Select(pattern => pattern.Available))) cache.Add(property);
++        return cache;
++    }
++
+     internal static object State(AppState app, nint selected, int maximumElements, int maximumDepth,
+         bool includeMenus, bool details, bool showDiff, WindowNotifications? notifications, RequestContext context)
+     {
+@@ -37,8 +46,7 @@ internal static class Accessibility
+         if (!showDiff && notifications != null) context.Ax(() => { notifications.Stop(); return true; });
+         var rows = new List<string>();
+         var elements = new Dictionary<string, ElementReference>(StringComparer.Ordinal);
+-        var cache = new CacheRequest { AutomationElementMode = AutomationElementMode.Full, TreeScope = TreeScope.Element };
+-        foreach (var property in Properties.Concat(PatternActions.Patterns.Select(pattern => pattern.Available))) cache.Add(property);
++        var cache = observationRequest ??= NewObservationRequest();
+         var bytes = 0;
+         void Add(string row)
+         {
+@@ -66,7 +74,13 @@ internal static class Accessibility
+         try
+         {
+             QuietPattern.Observe(target,context);
+-            var root = context.Ax(() => AutomationElement.FromHandle(target.Handle).GetUpdatedCache(cache));
++            // FromHandle honors an active CacheRequest. Collect the same full set of
++            // root properties once, without the initial default RuntimeId-only round trip.
++            var root = context.Ax(() =>
++            {
++                using var active = cache.Activate();
++                return AutomationElement.FromHandle(target.Handle) ?? throw new ElementNotAvailableException();
++            });
+             if (showDiff)
+             {
+                 batch = context.Ax(() => notifications!.Begin(root,
+diff --git a/DesktopSession.cs b/DesktopSession.cs
+index 72ed8bd..a0f029d 100644
+--- a/DesktopSession.cs
++++ b/DesktopSession.cs
+@@ -1,5 +1,4 @@
+ // Observations stop when the interactive input desktop is unavailable.
+-using System.Diagnostics;
+ using System.Runtime.InteropServices;
+ using System.Security.Principal;
+ using System.Text;
+@@ -9,10 +8,15 @@ namespace DeepSeek.Cua.Windows;
+ 
+ internal static class DesktopSession
+ {
++    [DllImport("kernel32.dll", ExactSpelling = true)]
++    private static extern uint GetCurrentProcessId();
++
+     internal static bool? Locked()
+     {
+-        using var process = Process.GetCurrentProcess();
+-        if (!Win32.WTSQuerySessionInformation(0, process.SessionId, 8, out var state, out var bytes)) return null;
++        // Resolve our session afresh without asking .NET Framework for a process snapshot.
++        // Every check still queries current WTS state and the current input desktop.
++        if (!Win32.ProcessIdToSessionId(GetCurrentProcessId(), out var session) || session > int.MaxValue) return null;
++        if (!Win32.WTSQuerySessionInformation(0, (int)session, 8, out var state, out var bytes)) return null;
+         try { if (bytes < sizeof(int) || Marshal.ReadInt32(state) != 0) return true; }
+         finally { Win32.WTSFreeMemory(state); }
+         var desktop = Win32.OpenInputDesktop(0, false, 1);

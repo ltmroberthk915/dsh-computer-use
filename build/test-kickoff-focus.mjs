@@ -91,7 +91,8 @@ assert.match(activate, /SetSticky\(confirmed\);\s*_kickoffFocus\.Confirm\(confir
 assert.match(activate, /dialog != IntPtr\.Zero \? dialog : h/)
 assert.match(activate, /"pid", confirmedPid == 0 \? null : \(object\)confirmedPid/)
 const light = section('public static bool TryLightCycle(', 'static bool RecordIsNewerThanProcess')
-assert.match(light, /if \(!CycleLit\) Program.ResetKickoffFocus\(\);/)
+assert.match(light, /if\s*\(!CycleLit\)\s*\{\s*Program\.ResetKickoffFocus\(\);\s*Program\.ForegroundGuard\.Reset\(\);\s*\}\s*_controlsReleased = false;\s*CycleLit = true;/,
+  'a new cycle must reset both capture qualification and foreground history before lighting')
 const focus = section('static Dictionary<string, object> FocusReport(', 'static Dictionary<string, object> WindowOp(')
 assert.equal((focus.match(/KickoffFocus.InputProblem\(/g) || []).length, 2)
 assert.equal((focus.match(/throw new Exception\("INPUT-TARGET-REFUSED:/g) || []).length, 2)

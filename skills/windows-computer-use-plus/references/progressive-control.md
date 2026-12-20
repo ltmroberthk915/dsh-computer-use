@@ -4,7 +4,7 @@ Read this when interpreting a delta, recovering a replaced UIA control, or diagn
 
 ## Tool visibility
 
-With progressiveTools enabled, idle Agents see computer_use_activate, computer_ctrl and computer_ask. A successful computer-use skill load, receipt acknowledgement or activation exposes the 19 desktop tools to that Agent; the activation entry remains available too. Other Agents and children activate independently. The operating policy, skill receipt, cycle ownership and human brakes continue to govern execution. Capability activation itself performs no desktop call. A legacy host can set progressiveTools:false to expose the desktop tools globally.
+In standalone mode with progressiveTools enabled, idle Agents see computer_use_activate, computer_ctrl and computer_ask. Loading windows-computer-use-plus, acknowledging its receipt or explicitly activating the extension exposes local desktop tools to that Agent. Other Agents and children activate independently. The operating policy, receipt, cycle ownership and human brakes continue to govern execution. Activation performs no desktop call. A legacy standalone host can set progressiveTools:false to expose these tools globally. Loading the official computer-use skill never activates local tools.
 
 ## Native target recovery
 

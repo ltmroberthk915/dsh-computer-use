@@ -17,6 +17,8 @@
     name: dsh-codex-style-computer-use
     config:
       enabled: true
+      desktopMode: enhanced     # standalone only with built-in Computer Use switched off
+      strictBackground: false   # opt in to extra focus and system-input checks
       automationMode: standard   # read-only | standard | autonomous | unrestricted
       dryRun: false
       maxActionsPerMinute: 72

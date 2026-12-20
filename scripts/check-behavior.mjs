@@ -68,10 +68,14 @@ if (packageRoot) {
   }
 }
 const excluded = {
+  'test-route-binding.mjs': 'offline lab-only check requires a separately recorded route and provider',
+  'test-turn-deadline.mjs': 'offline benchmark harness check requires the private queue host, outside the shipped plugin',
   'test-evidence-native.mjs': 'requires actual foreground SendInput and keyboard delivery; a never-activated private desktop cannot prove this physical-input property',
   'test-approval-attention.mjs': 'alias imports test-attention.mjs, which is already run directly',
 }
 const reviewed = new Set([
+  'desktop-modes', 'cua-plus', 'ocr-image',
+  'quiet-worker', 'strict-standalone', 'uia-exact-window', 'visible-document',
   'action-feedback', 'agent-pointer', 'argument-recovery', 'approval-attribution', 'approval-channel', 'ask-invariants', 'ask-merge', 'ask-orphan', 'ask-release',
   'attention-native', 'attention', 'audit-completion', 'batch-coverage', 'buildusermessage', 'bundled-skill', 'client-export',
   // Browser and reference partitions. Each is a pure Node test that starts no window, dispatches
@@ -116,7 +120,10 @@ const results = []
 for (const name of files) {
   if (excluded[name]) { results.push({ name, status: 'excluded', reason: excluded[name] }); continue }
   const state = path.join(run, 'state', name); fs.mkdirSync(state, { recursive: true })
+  // Keep generated renders private to this run. Existing previews can be open
+  // in a viewer, or belong to a read-only checkout or a concurrent test.
   const env = { ...process.env, DSH_HOME: state, LOCALAPPDATA: path.join(state, 'local'),
+    DSH_CU_VISUAL_OUTPUT: path.join(state, 'renders'),
     DSH_COMPUTER_USE_STOP_FILE: path.join(state, 'STOP'), DSH_COMPUTER_USE_EXIT_FILE: path.join(state, 'EXITED'),
     DSH_COMPUTER_USE_OWNER_FILE: path.join(state, 'owner'), DSH_COMPUTER_USE_AUDIT_LOG: path.join(state, 'worker-audit.log') }
   delete env.DSH_CU_NATIVE_RELEASE_LEG; delete env.DSH_CU_DESKTOP_TESTS
