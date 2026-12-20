@@ -1,0 +1,133 @@
+{
+  "phase": "stopped",
+  "date": "2026-12-20",
+  "publishedPlugin": false,
+  "eligibleForDelivery": false,
+  "stablePareto": null,
+  "scope": "standalone",
+  "model": [
+    "WorkBuddy AI",
+    "DeepSeek-V4.1-Flash",
+    "Max"
+  ],
+  "source": "DSH turn events and official token-meter totals",
+  "limitMs": 100,
+  "timeoutMs": 300000,
+  "planned": 80,
+  "baseline": 3,
+  "candidate": 0,
+  "pairs": 0,
+  "reason": [
+    "timeout",
+    "incomplete-token-usage",
+    "foreground-sampling-gap"
+  ],
+  "rows": [
+    {
+      "scene": "forms",
+      "arm": "4.0.6",
+      "status": "completed",
+      "exactReply": true,
+      "saves": 1,
+      "observedTargetActivations": 2,
+      "focusKnown": true,
+      "checks": 13,
+      "meteredRequests": 13,
+      "elapsedMs": 130724,
+      "totalTokens": 649469,
+      "partialRequestTokens": null,
+      "maxGapMs": 56,
+      "aboveLimit": 0
+    },
+    {
+      "scene": "wpf",
+      "arm": "4.0.6",
+      "status": "completed",
+      "exactReply": true,
+      "saves": 1,
+      "observedTargetActivations": 1,
+      "focusKnown": true,
+      "checks": 12,
+      "meteredRequests": 12,
+      "elapsedMs": 109108,
+      "totalTokens": 598157,
+      "partialRequestTokens": null,
+      "maxGapMs": 51,
+      "aboveLimit": 0
+    },
+    {
+      "scene": "code",
+      "arm": "4.0.6",
+      "status": "aborted",
+      "exactReply": false,
+      "saves": 0,
+      "observedTargetActivations": null,
+      "focusKnown": false,
+      "checks": 15,
+      "meteredRequests": 14,
+      "elapsedMs": 301002,
+      "totalTokens": null,
+      "partialRequestTokens": 697336,
+      "maxGapMs": 147,
+      "aboveLimit": 3
+    }
+  ],
+  "nonModelChecks": [
+    {
+      "scene": "code",
+      "negativeControl": false,
+      "expectedResult": true,
+      "targetActivations": 0,
+      "saves": 0,
+      "maxGapMs": 33
+    },
+    {
+      "scene": "forms",
+      "negativeControl": true,
+      "expectedResult": true,
+      "targetActivations": 0,
+      "saves": 0,
+      "maxGapMs": 63
+    },
+    {
+      "scene": "forms",
+      "negativeControl": false,
+      "expectedResult": true,
+      "targetActivations": 0,
+      "saves": 1,
+      "maxGapMs": 16
+    },
+    {
+      "scene": "web",
+      "negativeControl": false,
+      "expectedResult": true,
+      "targetActivations": 0,
+      "saves": 0,
+      "maxGapMs": 12
+    },
+    {
+      "scene": "wpf",
+      "negativeControl": true,
+      "expectedResult": true,
+      "targetActivations": 0,
+      "saves": 0,
+      "maxGapMs": 13
+    },
+    {
+      "scene": "wpf",
+      "negativeControl": false,
+      "expectedResult": true,
+      "targetActivations": 0,
+      "saves": 1,
+      "maxGapMs": 15
+    }
+  ],
+  "idleObservation": {
+    "application": "VS Code",
+    "modelUsed": false,
+    "holdSeconds": 300,
+    "witness": "normal-priority-yield",
+    "maxGapMs": 95,
+    "aboveLimit": 0
+  }
+}
