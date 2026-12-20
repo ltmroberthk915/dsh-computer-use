@@ -119,9 +119,21 @@ header details[open]{padding-bottom:10px}
  <span class="version"><b class="b">社区版 5.0.0</b> 独立运行 · 严格后台</span>
 </div>
 <p class="note"><a href="#domestic-latest-60">查看已完成的 4.0.6 与 5.0 对照</a> · 历史 30 对不计入官方原版对照。</p>
-<div class="picker row"><label>独立批次<select id="off-batch"><option value="4">第 4 批 · WorkBuddy · 最新</option><option value="3">第 3 批 · 测试器误拦内部调用</option><option value="2">第 2 批 · 文件沙箱启动失败</option><option value="1">第 1 批 · 国际版限流</option></select></label><span class="note">各批按时间单列，切换后只显示该批数据。</span></div>
+<div class="picker row"><label>独立批次<select id="off-batch"><option value="5">第 5 批 · WorkBuddy · 最新</option><option value="4">第 4 批 · WorkBuddy</option><option value="3">第 3 批 · 测试器误拦内部调用</option><option value="2">第 2 批 · 文件沙箱启动失败</option><option value="1">第 1 批 · 国际版限流</option></select></label><span class="note">各批按时间单列，切换后只显示该批数据。</span></div>
 <p id="off-announcement" aria-live="polite" class="sr"></p>
-<section data-study="4" id="official-batch-4" aria-label="第 4 批 · WorkBuddy">
+<section data-study="5" id="official-batch-5" aria-label="第 5 批 · WorkBuddy">
+<p class="kicker">第 5 批 · WorkBuddy · DeepSeek-V4.1-Flash · Max</p>
+<h2>首轮因应用授权超时结束</h2>
+<p class="lead">官方 WinForms 任务未能取得窗口访问权限。当前 0/30 对，5.0 尚未在本批运行，无法比较两版性能。</p>
+<div class="keyfig">
+<div>已核验轮次<strong>1<span> / 60</span></strong></div>
+<div>有效配对<strong>0<span> / 30</span></strong></div>
+<div>5.0 发布状态<strong class="a">暂缓</strong></div>
+</div>
+<p class="note">官方工具识别到唯一的 Python 应用。访问卡等待 150 秒后超时。程序默认时限为 180 秒，整轮上限为 300 秒。表单未激活，保存 0 次。为展示授权卡，测试人员将 DSH 切到前台，监测记录了焦点变化。</p><p class="note">本轮用时 165.483 秒，6 次模型请求均有回执，合计 254,792 token，含缓存读取。耗时包含授权等待。最长采样空档 49 毫秒。</p>
+<p class="note more">本批已停止。保留这次失败和全部用量，未将授权等待计为 5.0 的优势。第 4 批的 5 轮和历史 4.0.6 对照均单独统计。 <a href="official-05.json">本批公开数据</a></p>
+</section>
+<section hidden data-study="4" id="official-batch-4" aria-label="第 4 批 · WorkBuddy">
 <p class="kicker">第 4 批 · WorkBuddy · DeepSeek-V4.1-Flash · Max</p>
 <h2>四次授权超时，一次应用识别失败</h2>
 <p class="lead">官方组已核验 5/60 轮，完整配对 0/30。未取得有效的控件操作对照，无法判定优劣。</p>

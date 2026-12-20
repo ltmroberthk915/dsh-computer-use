@@ -1,0 +1,379 @@
+{
+  "schema": 1,
+  "protocol": "official-paired-60-v1",
+  "phase": "partial",
+  "stopReason": null,
+  "planned": 60,
+  "plannedPairs": 30,
+  "archived": 1,
+  "baseline": 1,
+  "candidate": 0,
+  "observedPairs": 0,
+  "pairs": 0,
+  "samples": {
+    "forms": 7,
+    "wpf": 7,
+    "code": 8,
+    "web": 8
+  },
+  "firstSamples": {
+    "forms": 3,
+    "wpf": 4,
+    "code": 4,
+    "web": 4
+  },
+  "secondSamples": {
+    "forms": 4,
+    "wpf": 3,
+    "code": 4,
+    "web": 4
+  },
+  "stablePareto": null,
+  "eligibleForDelivery": false,
+  "publishedPlugin": false,
+  "builds": {
+    "baseline": "DSH 0.3.0-rc.4 official",
+    "candidate": "5.0.0",
+    "baselineScope": "official",
+    "candidateScope": "standalone",
+    "candidateStrictBackground": true
+  },
+  "evidence": {
+    "complete": false,
+    "valid": true,
+    "crosscheckConsistent": true,
+    "independentlyAuditedTurns": 1,
+    "pending": 0,
+    "model": [
+      "WorkBuddy",
+      "DeepSeek-V4.1-Flash",
+      "Max"
+    ],
+    "modelSource": "host-preflight-and-stream-checks",
+    "serverEffortVerified": false,
+    "requests": 6,
+    "preDispatchChecks": 6,
+    "recordedResponses": 6,
+    "approvals": 1,
+    "explicitMaxEcho": 0,
+    "unmeteredTurns": 0,
+    "uncachedInputTokens": 35335,
+    "outputTokens": 1473,
+    "cacheReadTokens": 217984,
+    "cacheWriteTokens": null,
+    "totalTokens": 254792
+  },
+  "method": {
+    "samplesPerPair": 2,
+    "first": "baseline-first",
+    "second": "candidate-first",
+    "delta": "candidate-minus-baseline",
+    "acceptance": "all-turns-per-scene-and-order",
+    "matchedCorrect": "descriptive-only",
+    "p90": "nearest-rank",
+    "accuracyCannotDrop": true,
+    "medianTimeAndTokensCannotIncrease": true,
+    "minimumStrictGains": 1,
+    "candidateAlwaysCorrectAndBackground": true,
+    "repeatedSavesAllowed": false,
+    "replacementAllowed": false,
+    "timeoutMs": 300000,
+    "drainMs": 120000,
+    "requestLimit": 30,
+    "gapLimitMs": 100,
+    "streamPollMs": [
+      2,
+      2
+    ],
+    "maxGapMsScope": "entire-observer-interval",
+    "focusScope": "overlaps-model-turn",
+    "timing": "turn-start-to-turn-end-including-drain",
+    "tokens": "official-turn-total-including-cache-reads",
+    "setupExcluded": true,
+    "singleMachine": true,
+    "syntheticTasks": true,
+    "officialDesktopProvider": "baseline-only"
+  },
+  "totals": {
+    "baseline": {
+      "n": 1,
+      "planned": 30,
+      "correct": 0,
+      "accuracy": 0,
+      "background": 0,
+      "unknownFocus": 0,
+      "strict": 0,
+      "gapTurns": 0,
+      "timeouts": 0,
+      "repeatedSaves": 0,
+      "requests": 6,
+      "metered": 1,
+      "totalTokens": 254792,
+      "medianTokens": 254792,
+      "p90Tokens": 254792,
+      "elapsedMs": 165483,
+      "medianMs": 165483,
+      "p90Ms": 165483
+    },
+    "candidate": null
+  },
+  "summary": {
+    "forms": {
+      "all": {
+        "plannedPairs": 7,
+        "observedPairs": 0,
+        "validPairs": 0,
+        "baseline": {
+          "n": 1,
+          "planned": 7,
+          "correct": 0,
+          "accuracy": 0,
+          "background": 0,
+          "unknownFocus": 0,
+          "strict": 0,
+          "gapTurns": 0,
+          "timeouts": 0,
+          "repeatedSaves": 0,
+          "requests": 6,
+          "metered": 1,
+          "totalTokens": 254792,
+          "medianTokens": 254792,
+          "p90Tokens": 254792,
+          "elapsedMs": 165483,
+          "medianMs": 165483,
+          "p90Ms": 165483
+        },
+        "candidate": null,
+        "delta": null,
+        "pareto": null,
+        "pass": null,
+        "matchedCorrect": {
+          "pairs": 0,
+          "medianDeltaMs": null,
+          "medianDeltaTokens": null
+        }
+      },
+      "first": {
+        "plannedPairs": 3,
+        "observedPairs": 0,
+        "validPairs": 0,
+        "baseline": {
+          "n": 1,
+          "planned": 3,
+          "correct": 0,
+          "accuracy": 0,
+          "background": 0,
+          "unknownFocus": 0,
+          "strict": 0,
+          "gapTurns": 0,
+          "timeouts": 0,
+          "repeatedSaves": 0,
+          "requests": 6,
+          "metered": 1,
+          "totalTokens": 254792,
+          "medianTokens": 254792,
+          "p90Tokens": 254792,
+          "elapsedMs": 165483,
+          "medianMs": 165483,
+          "p90Ms": 165483
+        },
+        "candidate": null,
+        "delta": null,
+        "pareto": null,
+        "pass": null,
+        "matchedCorrect": {
+          "pairs": 0,
+          "medianDeltaMs": null,
+          "medianDeltaTokens": null
+        }
+      },
+      "second": {
+        "plannedPairs": 4,
+        "observedPairs": 0,
+        "validPairs": 0,
+        "baseline": null,
+        "candidate": null,
+        "delta": null,
+        "pareto": null,
+        "pass": null,
+        "matchedCorrect": {
+          "pairs": 0,
+          "medianDeltaMs": null,
+          "medianDeltaTokens": null
+        }
+      },
+      "pass": null
+    },
+    "wpf": {
+      "all": {
+        "plannedPairs": 7,
+        "observedPairs": 0,
+        "validPairs": 0,
+        "baseline": null,
+        "candidate": null,
+        "delta": null,
+        "pareto": null,
+        "pass": null,
+        "matchedCorrect": {
+          "pairs": 0,
+          "medianDeltaMs": null,
+          "medianDeltaTokens": null
+        }
+      },
+      "first": {
+        "plannedPairs": 4,
+        "observedPairs": 0,
+        "validPairs": 0,
+        "baseline": null,
+        "candidate": null,
+        "delta": null,
+        "pareto": null,
+        "pass": null,
+        "matchedCorrect": {
+          "pairs": 0,
+          "medianDeltaMs": null,
+          "medianDeltaTokens": null
+        }
+      },
+      "second": {
+        "plannedPairs": 3,
+        "observedPairs": 0,
+        "validPairs": 0,
+        "baseline": null,
+        "candidate": null,
+        "delta": null,
+        "pareto": null,
+        "pass": null,
+        "matchedCorrect": {
+          "pairs": 0,
+          "medianDeltaMs": null,
+          "medianDeltaTokens": null
+        }
+      },
+      "pass": null
+    },
+    "code": {
+      "all": {
+        "plannedPairs": 8,
+        "observedPairs": 0,
+        "validPairs": 0,
+        "baseline": null,
+        "candidate": null,
+        "delta": null,
+        "pareto": null,
+        "pass": null,
+        "matchedCorrect": {
+          "pairs": 0,
+          "medianDeltaMs": null,
+          "medianDeltaTokens": null
+        }
+      },
+      "first": {
+        "plannedPairs": 4,
+        "observedPairs": 0,
+        "validPairs": 0,
+        "baseline": null,
+        "candidate": null,
+        "delta": null,
+        "pareto": null,
+        "pass": null,
+        "matchedCorrect": {
+          "pairs": 0,
+          "medianDeltaMs": null,
+          "medianDeltaTokens": null
+        }
+      },
+      "second": {
+        "plannedPairs": 4,
+        "observedPairs": 0,
+        "validPairs": 0,
+        "baseline": null,
+        "candidate": null,
+        "delta": null,
+        "pareto": null,
+        "pass": null,
+        "matchedCorrect": {
+          "pairs": 0,
+          "medianDeltaMs": null,
+          "medianDeltaTokens": null
+        }
+      },
+      "pass": null
+    },
+    "web": {
+      "all": {
+        "plannedPairs": 8,
+        "observedPairs": 0,
+        "validPairs": 0,
+        "baseline": null,
+        "candidate": null,
+        "delta": null,
+        "pareto": null,
+        "pass": null,
+        "matchedCorrect": {
+          "pairs": 0,
+          "medianDeltaMs": null,
+          "medianDeltaTokens": null
+        }
+      },
+      "first": {
+        "plannedPairs": 4,
+        "observedPairs": 0,
+        "validPairs": 0,
+        "baseline": null,
+        "candidate": null,
+        "delta": null,
+        "pareto": null,
+        "pass": null,
+        "matchedCorrect": {
+          "pairs": 0,
+          "medianDeltaMs": null,
+          "medianDeltaTokens": null
+        }
+      },
+      "second": {
+        "plannedPairs": 4,
+        "observedPairs": 0,
+        "validPairs": 0,
+        "baseline": null,
+        "candidate": null,
+        "delta": null,
+        "pareto": null,
+        "pass": null,
+        "matchedCorrect": {
+          "pairs": 0,
+          "medianDeltaMs": null,
+          "medianDeltaTokens": null
+        }
+      },
+      "pass": null
+    }
+  },
+  "rows": [
+    {
+      "turn": 1,
+      "scene": "forms",
+      "pair": 1,
+      "arm": "baseline",
+      "order": "baseline-first",
+      "correct": false,
+      "background": false,
+      "strict": false,
+      "timeout": false,
+      "elapsedMs": 165483,
+      "totalTokens": 254792,
+      "requests": 6,
+      "recordedResponses": 6,
+      "maxGapMs": 49,
+      "sampleCount": 161510,
+      "gapDuringTurn": false,
+      "targetForegroundSeen": false,
+      "otherForegroundSeen": true,
+      "saves": 0,
+      "activations": 0,
+      "preDispatchChecks": 6,
+      "approvals": 1,
+      "explicitMaxEcho": 0
+    }
+  ]
+}
