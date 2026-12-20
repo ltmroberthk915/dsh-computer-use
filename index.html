@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com https://persistent.oaistatic.com/plugins/visualize/; style-src 'unsafe-inline' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com https://persistent.oaistatic.com/plugins/visualize/charts/; img-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; font-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; media-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; worker-src blob:; connect-src blob: data:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>官方 Computer Use 与社区版 5.0 · Windows 整轮实测</title>
+<title>5.0.0 · 双基线验收通过 · Windows 整轮实测</title>
 <style>:root{color-scheme:light dark;background:light-dark(rgb(255 255 255), rgb(24 24 24))}html,body{margin:0}body{box-sizing:border-box;padding:1rem;background:inherit}iframe{display:block;width:100%;height:calc(100vh - 2rem);margin:0 auto;border:0}</style>
 
 <style>.latest{margin:16px 0 22px;padding:2px 0 4px 15px;border-inline-start:3px solid currentColor}.checkpoint-table{overflow-x:auto}.checkpoint-table caption{text-align:left;font-weight:500;margin:8px 0}.checkpoint-table table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.checkpoint-table th,.checkpoint-table td{text-align:end;padding:7px;white-space:nowrap;border-bottom:1px solid color-mix(in srgb,currentColor 17%,transparent)}.checkpoint-table :is(th,td):nth-child(-n+2){text-align:left}body{max-width:1100px;margin:auto;font-family:system-ui,sans-serif}header{line-height:1.75;margin:14px auto 22px;font-size:14px}header strong{font-size:16px}header p{margin:8px 0 0}header details{margin:8px 0}header summary{cursor:pointer;color:LinkText;text-decoration:underline;text-underline-offset:4px}header ul{padding-inline-start:22px}header li{margin-block:6px}nav{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:4px 16px;margin:0 auto 12px;font:14px/2 system-ui,sans-serif}nav a{color:LinkText;text-underline-offset:4px}@media(pointer:coarse){nav a{line-height:44px}}
@@ -19,8 +19,58 @@ header details[open]{padding-bottom:10px}
 .latest .probe-steps{padding-inline-start:1.6em;margin-block:10px}
 .probe-steps b{white-space:nowrap}
 @media(pointer:coarse){header summary{padding-block:10px}}
+</style><style>
+#latest6{--ink:light-dark(#142626,#e7f1ee);--text:light-dark(#49605f,#b3c6c3);
+ --ok:light-dark(#006550,#76e2c5);--hold:light-dark(#944808,#ffbb80);
+ --rule:color-mix(in srgb,var(--ink) 18%,transparent);color:var(--ink);
+ font:15px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:12px 0 30px}
+#latest6 *{box-sizing:border-box}#latest6 p{margin:.5em 0}
+#latest6 .tag{font-size:.84em;font-weight:600;letter-spacing:.04em;color:var(--text)}
+#latest6 h1{font-size:clamp(1.55rem,4.5vw,2.35rem);line-height:1.25;margin:.3em 0}
+#latest6 .good{color:var(--ok)}#latest6 .hold{color:var(--hold)}
+#latest6 .compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin:22px 0 12px}
+#latest6 article{border-top:2px solid currentColor;padding-top:9px;min-width:0}
+#latest6 h2{display:flex;gap:6px;justify-content:space-between;flex-wrap:wrap;margin:0;font-size:1.13rem}
+#latest6 article p{font-size:.91em;color:var(--text)}
+#latest6 table{border-collapse:collapse;width:100%;font-size:.95em}
+#latest6 th,#latest6 td{text-align:right;white-space:nowrap;padding:.36em .22em;border-bottom:1px solid var(--rule)}
+#latest6 th:first-child{text-align:left;font-weight:500;padding-left:0}
+#latest6 tbody th{color:var(--text)}#latest6 .scroll{overflow-x:auto}
+#latest6 a{color:LinkText;text-underline-offset:4px}
+#latest6 .links{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;align-items:center;margin:.8rem 0}
+#latest6 .history{margin:1.75rem 0 0;padding:.85rem 1rem;border-inline-start:4px solid var(--hold);
+ background:color-mix(in srgb,var(--hold) 7%,transparent)}
+@media(max-width:840px){#latest6 .compare{grid-template-columns:1fr;gap:18px}}
+@media(max-width:400px){#latest6 table{font-size:.85em}}
+@media print{#latest6 article{break-inside:avoid}}
 </style></head>
 <body>
+<section id="latest6" aria-labelledby="latest6-title"><p class="tag">Windows x64 · 5.0.0 独立严格后台 · DeepSeek-V4.1-Flash · Max</p>
+<h1 class="good" id="latest6-title">双基线验收通过</h1><p>同一份 5.0.0 候选构建以独立模式运行，开启严格后台。社区原版 4.0.6 对照双方均用国内版 WorkBuddy。DSH 0.3.0-rc.4 内置电脑操作对照双方均用国际版 WorkBuddy AI。两批各自计分，不跨渠道比较。</p>
+<div class="links"><a href="official-60-intl6/index.html">查看本次完整报告</a><a href="official-60-intl6/turns.csv">逐轮 CSV</a><a href="official-60-intl6/groups.csv">分组 CSV</a></div>
+<div class="compare">
+<article><h2><a href="official-60-intl6/index.html#original">对照 4.0.6</a><span class="good">严格验收通过</span></h2><p>WorkBuddy · 封存 60/60 轮 · 有效配对 30/30 · 数值通过 12/12 组</p><div class="scroll"><table aria-label="4.0.6 对照"><thead><tr><th scope="col">指标</th><th scope="col">4.0.6</th><th scope="col">5.0.0</th></tr></thead><tbody>
+<tr><th scope="row">业务正确</th><td>13/30</td><td>30/30</td></tr>
+<tr><th scope="row">保持后台</th><td>16/30</td><td>30/30</td></tr>
+<tr><th scope="row">焦点未知（轮）</th><td>0</td><td>0</td></tr>
+<tr><th scope="row">中位耗时（秒）</th><td>17.533</td><td>10.5575</td></tr>
+<tr><th scope="row">中位 token</th><td>316,954.5</td><td>149,959</td></tr>
+<tr><th scope="row">总 token</th><td>11,659,270</td><td>5,727,148</td></tr>
+</tbody></table></div>
+</article>
+<article><h2><a href="official-60-intl6/index.html#official">对照 DSH 官方</a><span class="good">严格验收通过</span></h2><p>WorkBuddy AI · 封存 60/60 轮 · 有效配对 30/30 · 数值通过 12/12 组</p><div class="scroll"><table aria-label="DSH 官方 对照"><thead><tr><th scope="col">指标</th><th scope="col">DSH 官方</th><th scope="col">5.0.0</th></tr></thead><tbody>
+<tr><th scope="row">业务正确</th><td>16/30</td><td>30/30</td></tr>
+<tr><th scope="row">保持后台</th><td>16/30</td><td>30/30</td></tr>
+<tr><th scope="row">焦点未知（轮）</th><td>0</td><td>0</td></tr>
+<tr><th scope="row">中位耗时（秒）</th><td>17.962</td><td>11.8455</td></tr>
+<tr><th scope="row">中位 token</th><td>261,920.5</td><td>148,380.5</td></tr>
+<tr><th scope="row">总 token</th><td>8,145,512</td><td>5,632,484</td></tr>
+</tbody></table></div>
+</article>
+</div><p>WinForms、WPF 测试单次保存，VS Code、Chrome 测试查单。整轮耗时含问询等待，总 token 含缓存读取。每个应用分别检查全部任务和两种先后顺序。数值达标仍须通过证据核验。结论仅适用于本机受测配置，发布状态请查项目版本记录。</p>
+<p>国内版新一批从第 1 轮开始。每次请求前，DSH 对双方重申本轮唯一授权窗口的数字 hwnd。两份宿主记录均逐次核对提示序号。提示不提供答案，不改写参数，也不扩大授权。窗口观察禁用 at 和 preset，测试器首次拒绝越界调用即停测。国际版官方对照沿用原封存。</p><p>4.0.6 对照的国际版尝试在第 2 轮遇到限流或额度类错误。国内版首次尝试的第 3 轮，DSH 只读回放确认窗口句柄正确，但同时传入了 at 坐标，测试器按既有范围拒绝了该调用。国内版第二次尝试在第 8 轮将数字 hwnd 抄大了 3，测试器随即停测。三次中止各自封存，不计分，成本单列。 <a href="official-60-intl6/index.html#provider-stop">国际版中止记录</a> · <a href="official-60-intl6/index.html#access-stop">国内版首次中止</a> · <a href="official-60-intl6/index.html#handle-stop">国内版第二次中止</a></p>
+<div class="links"><a href="official-60-intl5/index.html">查看上次独立验收</a><a href="official-60-intl5/turns.csv">逐轮 CSV</a><a href="official-60-intl5/groups.csv">分组 CSV</a></div>
+<p class="history"><strong>历史快照</strong>　以下是早期交互报告。第 4 批的 5/60 轮、旧批次的 0/30 对及旧版验收指标均为历史记录，不计入本次双基线复测。</p></section>
 <main id="official-study" aria-labelledby="official-title">
 <style>
 #official-study,#community-406>summary{
@@ -112,19 +162,19 @@ header details[open]{padding-bottom:10px}
 @media(pointer:coarse){#official-study button{min-height:44px}}
 </style>
 <nav aria-label="实测导航"><b>DSH Computer Use Plus</b><span><a href="#official-method">方法与边界</a><a href="#community-406">历史验收</a><a href="https://github.com/ltmroberthk915/dsh-computer-use">项目主页 ↗</a></span></nav>
-<p class="kicker">Windows x64 · 整轮对照 · 5.0 尚未发布</p>
-<h1 id="official-title">官方 Computer Use 与社区版 5.0</h1>
+<p class="kicker">历史批次 · Windows x64 · 早期对照</p>
+<h1 id="official-title">历史对照 · 官方 Computer Use 与社区版 5.0</h1>
 <div class="row binding">
  <span class="version"><b class="a">官方原版</b> DSH 0.3.0-rc.4 随包组件</span>
  <span class="version"><b class="b">社区版 5.0.0</b> 独立运行 · 严格后台</span>
 </div>
 <p class="note"><a href="#domestic-latest-60">查看已完成的 4.0.6 与 5.0 对照</a> · 历史 30 对不计入官方原版对照。</p>
-<div class="picker row"><label>独立批次<select id="off-batch"><option value="5">第 5 批 · WorkBuddy · 最新</option><option value="4">第 4 批 · WorkBuddy</option><option value="3">第 3 批 · 测试器误拦内部调用</option><option value="2">第 2 批 · 文件沙箱启动失败</option><option value="1">第 1 批 · 国际版限流</option></select></label><span class="note">各批按时间单列，切换后只显示该批数据。</span></div>
+<div class="picker row"><label>独立批次<select id="off-batch"><option value="5">第 5 批 · WorkBuddy · 历史</option><option value="4">第 4 批 · WorkBuddy</option><option value="3">第 3 批 · 测试器误拦内部调用</option><option value="2">第 2 批 · 文件沙箱启动失败</option><option value="1">第 1 批 · 国际版限流</option></select></label><span class="note">各批按时间单列，切换后只显示该批数据。</span></div>
 <p id="off-announcement" aria-live="polite" class="sr"></p>
 <section data-study="5" id="official-batch-5" aria-label="第 5 批 · WorkBuddy">
 <p class="kicker">第 5 批 · WorkBuddy · DeepSeek-V4.1-Flash · Max</p>
 <h2>首轮因应用授权超时结束</h2>
-<p class="lead">官方 WinForms 任务未能取得窗口访问权限。当前 0/30 对，5.0 尚未在本批运行，无法比较两版性能。</p>
+<p class="lead">官方 WinForms 任务未能取得窗口访问权限。该批 0/30 对，5.0 尚未在本批运行，无法比较两版性能。</p>
 <div class="keyfig">
 <div>已核验轮次<strong>1<span> / 60</span></strong></div>
 <div>有效配对<strong>0<span> / 30</span></strong></div>
@@ -136,7 +186,7 @@ header details[open]{padding-bottom:10px}
 <section hidden data-study="4" id="official-batch-4" aria-label="第 4 批 · WorkBuddy">
 <p class="kicker">第 4 批 · WorkBuddy · DeepSeek-V4.1-Flash · Max</p>
 <h2>四次授权超时，一次应用识别失败</h2>
-<p class="lead">官方组已核验 5/60 轮，完整配对 0/30。未取得有效的控件操作对照，无法判定优劣。</p>
+<p class="lead">历史第 4 批中，官方组已核验 5/60 轮，完整配对 0/30。未取得有效的控件操作对照，无法判定优劣。</p>
 <p class="note">WinForms、WPF、VS Code 和第二次 WPF 共四次应用授权超时。第 4 轮 Chrome 已启动，但测试器未能将运行中的应用与演练页匹配，拦截了 11 次选择请求。这轮没有触发授权，不能计作官方操作性能。五轮均未保存，也未观察到焦点变化。</p>
 <p class="note">43 次模型请求共用 1,912,076 token，包含缓存读取。单次 Chrome 授权预检已获确认，未纳入正式样本。修正测试器后须单独计分，保留本批记录。</p>
 <details id="off-grid" open><summary>查看已测回合和待测分组</summary>
@@ -441,7 +491,7 @@ header details[open]{padding-bottom:10px}
 
 <details id="community-406"><summary>历史 · 4.0.6 与 5.0 的独立验收及早期实验</summary>
 <p>下方完整保留以前的报告及当时结论。官方随包组件未参加这些历史批次。</p>
-<nav aria-label="报告与项目"><a href="https://github.com/ltmroberthk915/dsh-computer-use/tree/gh-pages">方法与边界</a><a href="stability.json">历史对照数据</a><a href="first-study.html">首轮实验</a><a href="https://github.com/ltmroberthk915/dsh-computer-use">项目 ↗</a></nav><header><strong>跟随官方 Computer Use 演进的社区前瞻改进版</strong><br>独立项目 · Windows 单机测试 · 5.0 候选未发布
+<nav aria-label="报告与项目"><a href="https://github.com/ltmroberthk915/dsh-computer-use/tree/gh-pages">方法与边界</a><a href="stability.json">历史对照数据</a><a href="first-study.html">首轮实验</a><a href="https://github.com/ltmroberthk915/dsh-computer-use">项目 ↗</a></nav><header><strong>跟随官方 Computer Use 演进的社区前瞻改进版</strong><br>独立项目 · Windows 单机测试 · 5.0 历史候选
 <section id="protocol-60" aria-label="60 轮对照进度与验收规则">
 <section id="domestic-latest-60" aria-labelledby="result-60">
 <style>
@@ -484,7 +534,7 @@ header details[open]{padding-bottom:10px}
 <p class="cap">国内第三批 · WorkBuddy · DeepSeek-V4.1-Flash · Max</p>
 <h1 id="result-60">四个场景及两种顺序均通过本批验收</h1>
 <p class="lead">同一台 Windows 电脑，4.0.6 与 5.0 各跑 30 轮。5.0 在 30 对任务中每对都更快、消耗的 token 都更少。答对且保持后台的回合从 15/30 增至 30/30。</p>
-<p>4 个场景各检查全量、旧版先做、候选先做，12 个分组全部通过。单看双方都答对的 27 对，耗时和 token 也逐对下降。5.0 尚未发布。</p>
+<p>4 个场景各检查全量、旧版先做、候选先做，12 个分组全部通过。单看双方都答对的 27 对，耗时和 token 也逐对下降。5.0 历史候选。</p>
 <p class="cap">实测为社区独立模式，5.0 开启严格后台。总 token 含缓存读取，不能直接换算费用。官方随包组件未参与对照。<a href="#pairing-60">查看验收规则</a></p>
 <details><summary>工程改动与第三批合计</summary><p>5.0 的受测配置关闭官方桌面提供方，启用社区独立模式和严格后台限制。可写范围收窄到受支持的 Windows UI Automation 编辑框与按钮。读取时核对目标窗口，提交后检查回执。14 对写入的后台达标数从 0 增至 14，16 对只读两版均保持后台。</p><p>第三批整轮耗时合计从 703.414 秒降到 330.856 秒，减少 52.96%。总 token 从 14,061,503 降到 6,197,684，减少 55.92%。合计与逐对比较仅作描述，验收按各组中位数和正确率判定。</p><p>第三批 446 次派发前核验与 446 次用量记录一一对应。候选 WinForms 第 2 对发生一次工具错误，回合内恢复，业务核验通过且只保存一次。第 25 轮首次准备时观察器启动失败，尚未生成任务或派发请求，重新准备后才开测。60 轮均无超限空档，双路合并观测最大间隔为 77 毫秒。</p></details>
 <div id="paired-interactive" hidden>

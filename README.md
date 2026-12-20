@@ -1,12 +1,58 @@
-# 官方 Computer Use 与社区版 5.0 的 Windows 整轮实测
+# 5.0.0 Windows 双基线复测 · 双基线验收通过
 
-[交互报告](https://ltmroberthk915.github.io/dsh-computer-use/) · [项目主页](https://github.com/ltmroberthk915/dsh-computer-use) · Windows x64 · 5.0 尚未发布
+Windows x64 · 5.0.0 独立严格后台 · DeepSeek-V4.1-Flash · Max
 
-官方组使用 DSH 0.3.0-rc.4 随包的 Computer Use。社区组计划使用 5.0.0 独立严格后台模式。这是跟随官方演进的独立社区前瞻改进版。两边均要求保持后台。整个工作流参与对照，结果不能单独归因于一个组件。各批次独立统计，最新批次列在最前。
+同一份 5.0.0 候选构建以独立模式运行，开启严格后台。社区原版 4.0.6 对照双方均用国内版 WorkBuddy。DSH 0.3.0-rc.4 内置电脑操作对照双方均用国际版 WorkBuddy AI。两批各自计分，不跨渠道比较。
+
+[查看本次完整报告](https://ltmroberthk915.github.io/dsh-computer-use/official-60-intl6/index.html) · [逐轮 CSV](https://ltmroberthk915.github.io/dsh-computer-use/official-60-intl6/turns.csv) · [分组 CSV](https://ltmroberthk915.github.io/dsh-computer-use/official-60-intl6/groups.csv)
+
+## [对照 4.0.6](https://ltmroberthk915.github.io/dsh-computer-use/official-60-intl6/index.html#original) · 严格验收通过
+
+WorkBuddy · 封存 60/60 轮 · 有效配对 30/30 · 数值通过 12/12 组
+
+| 指标 | 4.0.6 | 5.0.0 |
+| --- | ---: | ---: |
+| 业务正确 | 13/30 | 30/30 |
+| 保持后台 | 16/30 | 30/30 |
+| 焦点未知（轮） | 0 | 0 |
+| 中位耗时（秒） | 17.533 | 10.5575 |
+| 中位 token | 316,954.5 | 149,959 |
+| 总 token | 11,659,270 | 5,727,148 |
+
+## [对照 DSH 官方](https://ltmroberthk915.github.io/dsh-computer-use/official-60-intl6/index.html#official) · 严格验收通过
+
+WorkBuddy AI · 封存 60/60 轮 · 有效配对 30/30 · 数值通过 12/12 组
+
+| 指标 | DSH 官方 | 5.0.0 |
+| --- | ---: | ---: |
+| 业务正确 | 16/30 | 30/30 |
+| 保持后台 | 16/30 | 30/30 |
+| 焦点未知（轮） | 0 | 0 |
+| 中位耗时（秒） | 17.962 | 11.8455 |
+| 中位 token | 261,920.5 | 148,380.5 |
+| 总 token | 8,145,512 | 5,632,484 |
+
+WinForms、WPF 测试单次保存，VS Code、Chrome 测试查单。整轮耗时含问询等待，总 token 含缓存读取。每个应用分别检查全部任务和两种先后顺序。数值达标仍须通过证据核验。结论仅适用于本机受测配置，发布状态请查项目版本记录。
+
+国内版新一批从第 1 轮开始。每次请求前，DSH 对双方重申本轮唯一授权窗口的数字 hwnd。两份宿主记录均逐次核对提示序号。提示不提供答案，不改写参数，也不扩大授权。窗口观察禁用 at 和 preset，测试器首次拒绝越界调用即停测。国际版官方对照沿用原封存。
+
+4.0.6 对照的国际版尝试在第 2 轮遇到限流或额度类错误。国内版首次尝试的第 3 轮，DSH 只读回放确认窗口句柄正确，但同时传入了 at 坐标，测试器按既有范围拒绝了该调用。国内版第二次尝试在第 8 轮将数字 hwnd 抄大了 3，测试器随即停测。三次中止各自封存，不计分，成本单列。 [国际版中止记录](https://ltmroberthk915.github.io/dsh-computer-use/official-60-intl6/index.html#provider-stop) · [国内版首次中止](https://ltmroberthk915.github.io/dsh-computer-use/official-60-intl6/index.html#access-stop) · [国内版第二次中止](https://ltmroberthk915.github.io/dsh-computer-use/official-60-intl6/index.html#handle-stop)
+
+[查看上次独立验收](https://ltmroberthk915.github.io/dsh-computer-use/official-60-intl5/index.html) · [逐轮 CSV](https://ltmroberthk915.github.io/dsh-computer-use/official-60-intl5/turns.csv) · [分组 CSV](https://ltmroberthk915.github.io/dsh-computer-use/official-60-intl5/groups.csv)
+
+> **历史快照**　以下是早期交互报告。第 4 批的 5/60 轮、旧批次的 0/30 对及旧版验收指标均为历史记录，不计入本次双基线复测。
+
+---
+
+## 历史对照 · 官方 Computer Use 与社区版 5.0
+
+[交互报告](https://ltmroberthk915.github.io/dsh-computer-use/) · [项目主页](https://github.com/ltmroberthk915/dsh-computer-use) · Windows x64 · 5.0 历史候选
+
+官方组使用 DSH 0.3.0-rc.4 随包的 Computer Use。社区组计划使用 5.0.0 独立严格后台模式。这是跟随官方演进的独立社区前瞻改进版。两边均要求保持后台。整个工作流参与对照，结果不能单独归因于一个组件。各批次独立统计，按当时的记录倒序展示。
 
 ## 第 5 批 · WorkBuddy · 首轮因应用授权超时结束
 
-官方 WinForms 任务未能取得窗口访问权限。当前 0/30 对，5.0 尚未在本批运行，无法比较两版性能。
+官方 WinForms 任务未能取得窗口访问权限。该批 0/30 对，5.0 尚未在本批运行，无法比较两版性能。
 
 官方工具识别到唯一的 Python 应用。访问卡等待 150 秒后超时。程序默认时限为 180 秒，整轮上限为 300 秒。表单未激活，保存 0 次。为展示授权卡，测试人员将 DSH 切到前台，监测记录了焦点变化。
 
@@ -16,7 +62,7 @@
 
 ## 第 4 批 · WorkBuddy · 四次授权超时，一次应用识别失败
 
-官方组已核验 5/60 轮，完整配对 0/30。未取得有效的控件操作对照，无法判定优劣。
+历史第 4 批中，官方组已核验 5/60 轮，完整配对 0/30。未取得有效的控件操作对照，无法判定优劣。
 
 WinForms、WPF、VS Code 和第二次 WPF 共四次应用授权超时。第 4 轮 Chrome 已启动，但测试器未能将运行中的应用与演练页匹配，拦截了 11 次选择请求。这轮没有触发授权，不能计作官方操作性能。五轮均未保存，也未观察到焦点变化。
 
@@ -67,7 +113,7 @@ DeepSeek-V4.1-Flash · Max · [第 4 批脱敏明细](official-04.json)
 
 以下是原报告，官方随包组件未参加这些历史批次。
 
-# Windows 后台操作能否更快、更准、更省 token？
+## 历史对照 · Windows 后台操作能否更快、更准、更省 token？
 
 **跟随官方 Computer Use 演进的社区前瞻改进版** · 独立项目 · 2026 年 12 月 20 日
 
@@ -77,7 +123,7 @@ DeepSeek-V4.1-Flash · Max · [第 4 批脱敏明细](official-04.json)
 
 同一台 Windows 电脑，4.0.6 与 5.0 各跑 30 轮。5.0 在 30 对任务中每对都更快、消耗的 token 都更少。答对且保持后台的回合从 15/30 增至 30/30。
 
-4 个场景各检查全量、旧版先做、候选先做，12 个分组全部通过。单看双方都答对的 27 对，耗时和 token 也逐对下降。5.0 尚未发布。
+4 个场景各检查全量、旧版先做、候选先做，12 个分组全部通过。单看双方都答对的 27 对，耗时和 token 也逐对下降。5.0 历史候选。
 
 国内 WorkBuddy · DeepSeek-V4.1-Flash · Max。下表只列本批。数字依次为 4.0.6 → 5.0，耗时和 token 均为整轮中位数。
 
