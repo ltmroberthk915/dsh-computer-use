@@ -19,9 +19,15 @@
 <body><nav aria-label="报告与项目"><a href="https://github.com/ltmroberthk915/dsh-computer-use/tree/gh-pages">方法与边界</a><a href="stability.json">脱敏数据</a><a href="first-study.html">首轮实验</a><a href="https://github.com/ltmroberthk915/dsh-computer-use">项目 ↗</a></nav><header><strong>跟随官方 Computer Use 演进的社区前瞻改进版</strong><br>独立项目 · Windows 单机测试 · 5.0 暂缓交付，未发布
 <section aria-label="最新复测" class="latest">
 <p><strong>最新复测在第 1 轮停止</strong>　2026 年 12 月 20 日 · 1/80 轮 · 0 个完整配对</p>
-<p>4.0.6 在 WinForms 中保存一次，回执正确，但目标窗口激活了 2 次。另有一段前台采样空档上界达 106 毫秒，超过 100 毫秒的验收线。5.0 候选在本批运行 0 轮，尚不能证明帕累托改进。</p>
+<p>更换主采样线程后，前台采样空档上界仍达 109 毫秒，超过 100 毫秒的验收线。4.0.6 在 WinForms 中保存一次，回执正确，目标窗口激活了 2 次。5.0 候选在本批运行 0 轮，尚不能证明帕累托改进。</p>
+<details id="managed-retest">
+<summary>最新复测 · 改用独立 .NET 线程后的首轮证据</summary>
+<p>国际版 WorkBuddy AI · DeepSeek-V4.1-Flash · Max。本轮用时 <b>148.115 秒</b>，8 次请求均有用量，合计 <b>383,730 token</b>，与 DSH 整轮总量一致。该轮未超时。</p>
+<p>主路改用独立 .NET 线程，两路目标采样间隔分别为 10 和 4 毫秒。两路各用独立线程监听前台变化，共采到 52,997 个样本，轮内仍有一段空档超限。本批独立记录，与此前各批分开统计。</p>
+</details>
 <details id="deadline-formal">
-<summary>正式复测 · 查看首轮计量与前台证据</summary>
+<summary>前一批复测 · 首轮采样空档上界 106 毫秒</summary>
+<p>这一批也在第 1 轮停止，未形成配对。4.0.6 在 WinForms 中保存一次，回执正确，目标窗口激活 2 次。</p>
 <p>国际版 WorkBuddy AI · DeepSeek-V4.1-Flash · Max。首轮用时 <b>151.371 秒</b>，14 次请求均有用量，合计 <b>689,871 token</b>，与 DSH 整轮总量一致。该轮未超时。</p>
 <p>两路观察器分别按 10 和 4 毫秒的目标间隔读取前台窗口。复核将每次读取本身占用的时间计入空档上界。两次激活已有应用记录，超限空档则让我们无法还原全程。原始记录核对一致，后台验收仍未通过。</p>
 </details>
@@ -35,12 +41,12 @@
 </ol>
 <p>正式规则仍在 300 秒时判超时，最多另等 120 秒收齐用量，耗时按实际结束时刻计算。探针只验证了一次主动触发的超时。采用新规则的正式复测尚未遇到自然超时。</p>
 </details>
-<details id="previous-retest"><summary>上次复测在第 3 轮停止 · 查看停止原因与候选版的功能验证</summary>
+<details id="previous-retest"><summary>更早的复测在第 3 轮停止 · 查看停止原因与候选版的功能验证</summary>
 <p>同一台电脑上计划运行 80 轮。4.0.6 在第三轮 VS Code 查单时超时，新候选尚未进入整轮对照。本批单独记录，未改变下方历史样本。</p>
 <div class="checkpoint-table"><table><caption>4.0.6 的前三轮 · WorkBuddy AI / DeepSeek-V4.1-Flash / Max</caption><thead><tr><th scope="col">场景</th><th scope="col">回执与焦点</th><th scope="col">整轮耗时</th><th scope="col">整轮 token</th><th scope="col">轮内最大间隔</th></tr></thead><tbody><tr><th scope="row">WinForms</th><td>正确，激活 2 次</td><td>130.724 秒</td><td>649,469</td><td>56 毫秒</td></tr><tr><th scope="row">WPF</th><td>正确，激活 1 次</td><td>109.108 秒</td><td>598,157</td><td>51 毫秒</td></tr><tr><th scope="row">VS Code</th><td>超时，焦点证据不足</td><td>301.002 秒</td><td>未知</td><td>147 毫秒</td></tr></tbody></table></div><p>VS Code 的 15 次请求中只有 14 次返回用量，已知部分为 697,336 token。另有 3 段轮内采样空档超过 100 毫秒。保留该轮，不把部分用量计为整轮总量。</p>
 <p><b>候选版仅通过工具层检查。</b> 两类表单各保存一次，VS Code 和 Chrome 各查对一次，四次均未观察到前台切换。两次故意切换焦点后均拦住了写入。这些检查不含模型，不参与速度、准确率或 token 的整轮比较。</p>
 <p>调整观察器的调度优先级后，另做了一次 300 秒 VS Code 驻留观测，最大间隔为 95 毫秒。这次没有运行模型，该次结果不能证明真实模型负载下的覆盖能力。</p>
-<p><a href="checkpoint.json">下载上次复测的脱敏记录</a></p>
+<p><a href="checkpoint.json">下载这 3 轮的脱敏记录</a></p>
 </details>
 <p><a href="deadline-checkpoint.json">下载最新复测与独立探针的脱敏数据</a></p>
 </section>

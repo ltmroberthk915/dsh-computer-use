@@ -56,5 +56,40 @@
     "requestsAfterDeadline": 0,
     "toolStarts": 0,
     "denials": 1
+  },
+  "managedRetest": {
+    "phase": "stopped",
+    "date": "2026-12-20",
+    "model": ["WorkBuddy AI", "DeepSeek-V4.1-Flash", "Max"],
+    "planned": 80,
+    "baseline": 1,
+    "candidate": 0,
+    "pairs": 0,
+    "reason": ["foreground-sampling-gap"],
+    "primary": "managed-qpc-10ms",
+    "independentHookThreads": true,
+    "streamPollMs": [10, 4],
+    "limitMs": 100,
+    "rows": [
+      {
+        "scene": "forms",
+        "arm": "4.0.6",
+        "status": "completed",
+        "timeout": false,
+        "exactReply": true,
+        "saves": 1,
+        "observedTargetActivations": 2,
+        "observedForegroundDeparture": true,
+        "focusKnown": false,
+        "focusOk": false,
+        "checks": 8,
+        "meteredRequests": 8,
+        "elapsedMs": 148115,
+        "totalTokens": 383730,
+        "sampleCount": 52997,
+        "maxGapMs": 109,
+        "aboveLimit": 1
+      }
+    ]
   }
 }
