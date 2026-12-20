@@ -9,19 +9,55 @@
 <style>:root{color-scheme:light dark;background:light-dark(rgb(255 255 255), rgb(24 24 24))}html,body{margin:0}body{box-sizing:border-box;padding:1rem;background:inherit}iframe{display:block;width:100%;height:calc(100vh - 2rem);margin:0 auto;border:0}</style>
 
 <style>.latest{margin:16px 0 22px;padding:2px 0 4px 15px;border-inline-start:3px solid currentColor}.checkpoint-table{overflow-x:auto}.checkpoint-table caption{text-align:left;font-weight:500;margin:8px 0}.checkpoint-table table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.checkpoint-table th,.checkpoint-table td{text-align:end;padding:7px;white-space:nowrap;border-bottom:1px solid color-mix(in srgb,currentColor 17%,transparent)}.checkpoint-table :is(th,td):nth-child(-n+2){text-align:left}body{max-width:1100px;margin:auto;font-family:system-ui,sans-serif}header{line-height:1.75;margin:14px auto 22px;font-size:14px}header strong{font-size:16px}header p{margin:8px 0 0}header details{margin:8px 0}header summary{cursor:pointer;color:LinkText;text-decoration:underline;text-underline-offset:4px}header ul{padding-inline-start:22px}header li{margin-block:6px}nav{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:4px 16px;margin:0 auto 12px;font:14px/2 system-ui,sans-serif}nav a{color:LinkText;text-underline-offset:4px}@media(pointer:coarse){nav a{line-height:44px}}
-.latest{font-variant-numeric:tabular-nums}
-.latest summary{padding-block:3px}
-.latest details[open]{padding-bottom:10px}
+header section{font-variant-numeric:tabular-nums}
+header summary{padding-block:3px}
+header details[open]{padding-bottom:10px}
+#protocol-60{margin-block:16px 22px}
+#pairing-60 table{width:100%;max-width:32rem;border-collapse:collapse;margin-block:8px}
+#pairing-60 :is(td,th){text-align:end;padding:5px 3px;border-bottom:1px solid color-mix(in srgb,currentColor 17%,transparent)}
+#pairing-60 th:first-child{text-align:start}
 .latest .probe-steps{padding-inline-start:1.6em;margin-block:10px}
 .probe-steps b{white-space:nowrap}
-@media(pointer:coarse){.latest summary{padding-block:10px}}
+@media(pointer:coarse){header summary{padding-block:10px}}
 </style></head>
-<body><nav aria-label="报告与项目"><a href="https://github.com/ltmroberthk915/dsh-computer-use/tree/gh-pages">方法与边界</a><a href="stability.json">脱敏数据</a><a href="first-study.html">首轮实验</a><a href="https://github.com/ltmroberthk915/dsh-computer-use">项目 ↗</a></nav><header><strong>跟随官方 Computer Use 演进的社区前瞻改进版</strong><br>独立项目 · Windows 单机测试 · 5.0 暂缓交付，未发布
-<section aria-label="最新复测" class="latest">
-<p><strong>最新复测在第 1 轮停止</strong>　2026 年 12 月 20 日 · 1/80 轮 · 0 个完整配对</p>
+<body><nav aria-label="报告与项目"><a href="https://github.com/ltmroberthk915/dsh-computer-use/tree/gh-pages">方法与边界</a><a href="stability.json">历史对照数据</a><a href="first-study.html">首轮实验</a><a href="https://github.com/ltmroberthk915/dsh-computer-use">项目 ↗</a></nav><header><strong>跟随官方 Computer Use 演进的社区前瞻改进版</strong><br>独立项目 · Windows 单机测试 · 5.0 暂缓交付，未发布
+<section id="protocol-60" aria-label="60 轮验收计划">
+<p><strong>60 轮对照尚未启动</strong>　2026 年 12 月 20 日 · 0/60 轮 · 0/30 有效配对</p>
+<p>两次调度诊断的最大共同空档分别为 <b>140.013 毫秒</b> 和 <b>115.237 毫秒</b>，均超过 100 毫秒上限。工具演练中，WinForms 首次读取失败。当前候选尚无整轮对照成绩，无法判断是否达到稳定的帕累托改进。</p>
+<details id="pairing-60">
+<summary>30 对任务如何分配，怎样算通过？</summary>
+<p>每对任务由安装版 4.0.6 和 5.0 严格后台候选各做一轮。两版均采用独立模式，分别固定构建。计划使用国际版 WorkBuddy AI · DeepSeek-V4.1-Flash · Max，每次发送前核验。</p>
+<table aria-label="各场景计划配对数和执行顺序">
+<thead><tr><th scope="col">场景</th><th scope="col">对数</th><th scope="col">4.0.6 先做</th><th scope="col">候选先做</th></tr></thead>
+<tbody>
+<tr><th scope="row">WinForms</th><td>7</td><td>3</td><td>4</td></tr>
+<tr><th scope="row">WPF</th><td>7</td><td>4</td><td>3</td></tr>
+<tr><th scope="row">VS Code</th><td>8</td><td>4</td><td>4</td></tr>
+<tr><th scope="row">Chrome</th><td>8</td><td>4</td><td>4</td></tr>
+</tbody></table>
+<p>每个场景要分别检查全部配对、旧版先做、候选先做。每组都要求正确率不降，整轮耗时和总 token 的中位数不增，至少一项严格改善。每轮均参与统计。</p>
+<p>双方须有完整的用量和双路前台证据，均不得重复保存。候选每轮还须答对且不抢焦点。回合内联合采样空档上界超过 100 毫秒即停批。历史结果不补入新计划。</p>
+</details>
+<details id="clock-60">
+<summary>两次 360 秒调度诊断为何未通过？</summary>
+<p>未运行测试窗口或模型。两路各以 2 毫秒为目标间隔，共取得 348,806 个时钟读数。合并后仍有一次空档超限，最长 140.013 毫秒。第三路辅助读数也未覆盖该空档，且不参与判定。</p>
+<p>会话输入标记发生了变化，静置条件未满足。这个标记只记录是否变化，无法确定来源或解释空档。纯计时没有观测窗口焦点，不能据此推断发生了切窗或整机暂停。</p>
+<p>另一次 360 秒测试把两路放在不同类型的物理核心上。一路持续读取高精度时钟，另一路由私有计时器唤醒。两路合计约占 0.93 个逻辑核，最大联合间隔上界为 115.237 毫秒，仍有一次超过上限。该次不读取输入标记。两次测试的调度方式和系统负载条件不同，不能据此断定哪一种更稳定。</p>
+</details>
+<details id="guard-60">
+<summary>工具演练 · WPF 通过 3 次，WinForms 首读失败</summary>
+<p>WinForms 首次读取时报告快照失效（<code>STALE_SNAPSHOT</code>），写入 0 次。随后在准备 VS Code 时手动停止了演练。VS Code 和 Chrome 本批均无结果。</p>
+<p>严格后台模式下，如果无法确认原按钮身份或异步提交结果，同一回合即使释放后重连也禁止再次提交。仍可读回状态，核对业务回执。</p>
+<p>3 次 WPF 演练各保存 1 次，窗口激活 0 次，回执均正确。<b>其中一次故意推迟显示回执。</b> 控制器模拟一个模型回合，操作真实 WPF 测试窗口和按钮。释放并重连后，分别用窗口加控件编号、重新观察到的目标尝试重交，两次均被拦截。随后读回正确回执，未观察到前台切换。</p>
+<p>工具演练和调度诊断均未调用模型，不计入 60 轮验收。</p>
+</details>
+<p><a href="protocol-60.json">查看 60 轮计划、调度诊断与工具演练的脱敏数据</a></p>
+</section>
+<section aria-label="此前的 80 轮复测" class="latest">
+<p><strong>此前的 80 轮复测在第 1 轮停止</strong>　2026 年 12 月 20 日 · 1/80 轮 · 0 个完整配对</p>
 <p>更换主采样线程后，前台采样空档上界仍达 109 毫秒，超过 100 毫秒的验收线。4.0.6 在 WinForms 中保存一次，回执正确，目标窗口激活了 2 次。5.0 候选在本批运行 0 轮，尚不能证明帕累托改进。</p>
 <details id="managed-retest">
-<summary>最新复测 · 改用独立 .NET 线程后的首轮证据</summary>
+<summary>此前复测 · 改用独立 .NET 线程后的首轮证据</summary>
 <p>国际版 WorkBuddy AI · DeepSeek-V4.1-Flash · Max。本轮用时 <b>148.115 秒</b>，8 次请求均有用量，合计 <b>383,730 token</b>，与 DSH 整轮总量一致。该轮未超时。</p>
 <p>主路改用独立 .NET 线程，两路目标采样间隔分别为 10 和 4 毫秒。两路各用独立线程监听前台变化，共采到 52,997 个样本，轮内仍有一段空档超限。本批独立记录，与此前各批分开统计。</p>
 </details>
@@ -42,13 +78,13 @@
 <p>正式规则仍在 300 秒时判超时，最多另等 120 秒收齐用量，耗时按实际结束时刻计算。探针只验证了一次主动触发的超时。采用新规则的正式复测尚未遇到自然超时。</p>
 </details>
 <details id="previous-retest"><summary>更早的复测在第 3 轮停止 · 查看停止原因与候选版的功能验证</summary>
-<p>同一台电脑上计划运行 80 轮。4.0.6 在第三轮 VS Code 查单时超时，新候选尚未进入整轮对照。本批单独记录，未改变下方历史样本。</p>
+<p>同一台电脑上计划运行 80 轮。4.0.6 在第三轮 VS Code 查单时超时，当时的候选版尚未进入整轮对照。本批单独记录，未改变下方历史样本。</p>
 <div class="checkpoint-table"><table><caption>4.0.6 的前三轮 · WorkBuddy AI / DeepSeek-V4.1-Flash / Max</caption><thead><tr><th scope="col">场景</th><th scope="col">回执与焦点</th><th scope="col">整轮耗时</th><th scope="col">整轮 token</th><th scope="col">轮内最大间隔</th></tr></thead><tbody><tr><th scope="row">WinForms</th><td>正确，激活 2 次</td><td>130.724 秒</td><td>649,469</td><td>56 毫秒</td></tr><tr><th scope="row">WPF</th><td>正确，激活 1 次</td><td>109.108 秒</td><td>598,157</td><td>51 毫秒</td></tr><tr><th scope="row">VS Code</th><td>超时，焦点证据不足</td><td>301.002 秒</td><td>未知</td><td>147 毫秒</td></tr></tbody></table></div><p>VS Code 的 15 次请求中只有 14 次返回用量，已知部分为 697,336 token。另有 3 段轮内采样空档超过 100 毫秒。保留该轮，不把部分用量计为整轮总量。</p>
 <p><b>候选版仅通过工具层检查。</b> 两类表单各保存一次，VS Code 和 Chrome 各查对一次，四次均未观察到前台切换。两次故意切换焦点后均拦住了写入。这些检查不含模型，不参与速度、准确率或 token 的整轮比较。</p>
 <p>调整观察器的调度优先级后，另做了一次 300 秒 VS Code 驻留观测，最大间隔为 95 毫秒。这次没有运行模型，该次结果不能证明真实模型负载下的覆盖能力。</p>
 <p><a href="checkpoint.json">下载这 3 轮的脱敏记录</a></p>
 </details>
-<p><a href="deadline-checkpoint.json">下载最新复测与独立探针的脱敏数据</a></p>
+<p><a href="deadline-checkpoint.json">下载此前复测与独立探针的脱敏数据</a></p>
 </section>
 <p><b>历史实测 · 80 轮交叉对照</b></p>
 <p>40 对实测中，正确回执从 39 次降至 32 次，同时满足正确和后台要求的回合从 11 次增至 25 次。写入提速，真实应用查单变慢。候选版没有通过验收。</p>
