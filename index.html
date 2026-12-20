@@ -123,14 +123,14 @@ header details[open]{padding-bottom:10px}
 <p id="off-announcement" aria-live="polite" class="sr"></p>
 <section data-study="4" id="official-batch-4" aria-label="第 4 批 · WorkBuddy">
 <p class="kicker">第 4 批 · WorkBuddy · DeepSeek-V4.1-Flash · Max</p>
-<h2>三轮应用访问授权均超时，等待续测</h2>
-<p class="lead">已核验 3/60 轮，均为官方组。5.0 尚未开始，配对进度为 0/30。无法判定两种架构的优劣。</p>
-<p class="note">首轮 WinForms 和续测的 WPF、VS Code 均在应用访问授权处等待约 30 秒，DSH 未收到有效确认。三轮均未完成任务，未观察到抢焦点。没有一轮达到 300 秒整轮时限。首轮原样保留。</p>
-<p class="note">本批记录了 3 次审批请求。整轮耗时包含等待，无法据此单独判断工具执行速度。 官方工具尚未取得这三次任务的目标应用访问权，不能把等待时间归为控件操作耗时。 这三轮共用 590,445 token，含 551,808 个缓存读取 token。</p>
+<h2>四次授权超时，一次应用识别失败</h2>
+<p class="lead">官方组已核验 5/60 轮，完整配对 0/30。未取得有效的控件操作对照，无法判定优劣。</p>
+<p class="note">WinForms、WPF、VS Code 和第二次 WPF 共四次应用授权超时。第 4 轮 Chrome 已启动，但测试器未能将运行中的应用与演练页匹配，拦截了 11 次选择请求。这轮没有触发授权，不能计作官方操作性能。五轮均未保存，也未观察到焦点变化。</p>
+<p class="note">43 次模型请求共用 1,912,076 token，包含缓存读取。单次 Chrome 授权预检已获确认，未纳入正式样本。修正测试器后须单独计分，保留本批记录。</p>
 <details id="off-grid" open><summary>查看已测回合和待测分组</summary>
 <div class="keyfig">
 <div>有效配对<strong>0<span> / 30</span></strong></div>
-<div>官方 · 答对且保持后台<strong class="a">0<span> / 3</span></strong></div>
+<div>官方 · 答对且保持后台<strong class="a">0<span> / 5</span></strong></div>
 <div>5.0 · 答对且保持后台<strong class="b">未测</strong></div>
 </div>
 <div class="tools row"><h3>分场景的整轮指标</h3><div role="group" aria-label="执行顺序">
@@ -150,11 +150,11 @@ header details[open]{padding-bottom:10px}
 </div>
 <div class="grid"><div><div class="score"><strong>WPF</strong><span class="tag hold">待定</span></div><small>0/7 有效配对</small></div>
 <div><div class="label">答对 · 保持后台</div>
-<div class="piece a"><b>官方</b><span>0/1 · 1/1</span></div>
+<div class="piece a"><b>官方</b><span>0/2 · 2/2</span></div>
 <div class="piece b"><b>5.0</b><span>未测 · 未测</span></div>
 </div>
-<div><div class="piece label">中位耗时 · 秒</div><div class="bars a"><span class="sr">官方 </span><span aria-hidden="true">官方</span><b>41.491</b></div><div class="bars b"><span class="sr">5.0 </span><span aria-hidden="true">5.0</span><b>未测</b></div></div>
-<div><div class="piece label">中位 token</div><div class="bars a"><span class="sr">官方 </span><span aria-hidden="true">官方</span><b>211,054</b></div><div class="bars b"><span class="sr">5.0 </span><span aria-hidden="true">5.0</span><b>未测</b></div></div>
+<div><div class="piece label">中位耗时 · 秒</div><div class="bars a"><span class="sr">官方 </span><span aria-hidden="true">官方</span><b>40.6835</b></div><div class="bars b"><span class="sr">5.0 </span><span aria-hidden="true">5.0</span><b>未测</b></div></div>
+<div><div class="piece label">中位 token</div><div class="bars a"><span class="sr">官方 </span><span aria-hidden="true">官方</span><b>210,961</b></div><div class="bars b"><span class="sr">5.0 </span><span aria-hidden="true">5.0</span><b>未测</b></div></div>
 </div>
 <div class="grid"><div><div class="score"><strong>VS Code</strong><span class="tag hold">待定</span></div><small>0/8 有效配对</small></div>
 <div><div class="label">答对 · 保持后台</div>
@@ -166,20 +166,20 @@ header details[open]{padding-bottom:10px}
 </div>
 <div class="grid"><div><div class="score"><strong>Chrome</strong><span class="tag hold">待定</span></div><small>0/8 有效配对</small></div>
 <div><div class="label">答对 · 保持后台</div>
-<div class="piece a"><b>官方</b><span>未测 · 未测</span></div>
+<div class="piece a"><b>官方</b><span>0/1 · 1/1</span></div>
 <div class="piece b"><b>5.0</b><span>未测 · 未测</span></div>
 </div>
-<div><div class="piece label">中位耗时 · 秒</div><div class="bars a"><span class="sr">官方 </span><span aria-hidden="true">官方</span><b>未测</b></div><div class="bars b"><span class="sr">5.0 </span><span aria-hidden="true">5.0</span><b>未测</b></div></div>
-<div><div class="piece label">中位 token</div><div class="bars a"><span class="sr">官方 </span><span aria-hidden="true">官方</span><b>未测</b></div><div class="bars b"><span class="sr">5.0 </span><span aria-hidden="true">5.0</span><b>未测</b></div></div>
+<div><div class="piece label">中位耗时 · 秒</div><div class="bars a"><span class="sr">官方 </span><span aria-hidden="true">官方</span><b>100.662</b></div><div class="bars b"><span class="sr">5.0 </span><span aria-hidden="true">5.0</span><b>未测</b></div></div>
+<div><div class="piece label">中位 token</div><div class="bars a"><span class="sr">官方 </span><span aria-hidden="true">官方</span><b>1,110,763</b></div><div class="bars b"><span class="sr">5.0 </span><span aria-hidden="true">5.0</span><b>未测</b></div></div>
 </div>
 <details><summary>第 90 百分位、请求数与异常回合</summary>
 <div class="scroll"><table><caption>各组为 3 至 8 对，最近秩法的第 90 百分位等于组内最大值。此表仅作描述。</caption><thead><tr><th scope="col">场景</th><th scope="col">版本</th><th scope="col">已测</th><th scope="col">p90 秒</th><th scope="col">p90 token</th><th scope="col">请求</th><th scope="col">超时</th><th scope="col">焦点未知</th><th scope="col">空档超限</th><th scope="col">重复保存</th></tr></thead><tbody><tr><th scope="row">WinForms</th><td>官方</td><td>1</td><td>42.267</td><td>211,416</td><td>5</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
 <tr><th scope="row">WinForms</th><td>5.0</td><td>未测</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-<tr><th scope="row">WPF</th><td>官方</td><td>1</td><td>41.491</td><td>211,054</td><td>5</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">WPF</th><td>官方</td><td>2</td><td>41.491</td><td>211,054</td><td>10</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
 <tr><th scope="row">WPF</th><td>5.0</td><td>未测</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 <tr><th scope="row">VS Code</th><td>官方</td><td>1</td><td>40.021</td><td>167,975</td><td>4</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
 <tr><th scope="row">VS Code</th><td>5.0</td><td>未测</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-<tr><th scope="row">Chrome</th><td>官方</td><td>未测</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><th scope="row">Chrome</th><td>官方</td><td>1</td><td>100.662</td><td>1,110,763</td><td>24</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
 <tr><th scope="row">Chrome</th><td>5.0</td><td>未测</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div>
 </details></div>
 <div data-view="first" data-caption="0 组通过，0 组未通过，4 组待定。" hidden>
@@ -194,11 +194,11 @@ header details[open]{padding-bottom:10px}
 </div>
 <div class="grid"><div><div class="score"><strong>WPF</strong><span class="tag hold">待定</span></div><small>0/4 有效配对</small></div>
 <div><div class="label">答对 · 保持后台</div>
-<div class="piece a"><b>官方</b><span>0/1 · 1/1</span></div>
+<div class="piece a"><b>官方</b><span>0/2 · 2/2</span></div>
 <div class="piece b"><b>5.0</b><span>未测 · 未测</span></div>
 </div>
-<div><div class="piece label">中位耗时 · 秒</div><div class="bars a"><span class="sr">官方 </span><span aria-hidden="true">官方</span><b>41.491</b></div><div class="bars b"><span class="sr">5.0 </span><span aria-hidden="true">5.0</span><b>未测</b></div></div>
-<div><div class="piece label">中位 token</div><div class="bars a"><span class="sr">官方 </span><span aria-hidden="true">官方</span><b>211,054</b></div><div class="bars b"><span class="sr">5.0 </span><span aria-hidden="true">5.0</span><b>未测</b></div></div>
+<div><div class="piece label">中位耗时 · 秒</div><div class="bars a"><span class="sr">官方 </span><span aria-hidden="true">官方</span><b>40.6835</b></div><div class="bars b"><span class="sr">5.0 </span><span aria-hidden="true">5.0</span><b>未测</b></div></div>
+<div><div class="piece label">中位 token</div><div class="bars a"><span class="sr">官方 </span><span aria-hidden="true">官方</span><b>210,961</b></div><div class="bars b"><span class="sr">5.0 </span><span aria-hidden="true">5.0</span><b>未测</b></div></div>
 </div>
 <div class="grid"><div><div class="score"><strong>VS Code</strong><span class="tag hold">待定</span></div><small>0/4 有效配对</small></div>
 <div><div class="label">答对 · 保持后台</div>
@@ -210,20 +210,20 @@ header details[open]{padding-bottom:10px}
 </div>
 <div class="grid"><div><div class="score"><strong>Chrome</strong><span class="tag hold">待定</span></div><small>0/4 有效配对</small></div>
 <div><div class="label">答对 · 保持后台</div>
-<div class="piece a"><b>官方</b><span>未测 · 未测</span></div>
+<div class="piece a"><b>官方</b><span>0/1 · 1/1</span></div>
 <div class="piece b"><b>5.0</b><span>未测 · 未测</span></div>
 </div>
-<div><div class="piece label">中位耗时 · 秒</div><div class="bars a"><span class="sr">官方 </span><span aria-hidden="true">官方</span><b>未测</b></div><div class="bars b"><span class="sr">5.0 </span><span aria-hidden="true">5.0</span><b>未测</b></div></div>
-<div><div class="piece label">中位 token</div><div class="bars a"><span class="sr">官方 </span><span aria-hidden="true">官方</span><b>未测</b></div><div class="bars b"><span class="sr">5.0 </span><span aria-hidden="true">5.0</span><b>未测</b></div></div>
+<div><div class="piece label">中位耗时 · 秒</div><div class="bars a"><span class="sr">官方 </span><span aria-hidden="true">官方</span><b>100.662</b></div><div class="bars b"><span class="sr">5.0 </span><span aria-hidden="true">5.0</span><b>未测</b></div></div>
+<div><div class="piece label">中位 token</div><div class="bars a"><span class="sr">官方 </span><span aria-hidden="true">官方</span><b>1,110,763</b></div><div class="bars b"><span class="sr">5.0 </span><span aria-hidden="true">5.0</span><b>未测</b></div></div>
 </div>
 <details><summary>第 90 百分位、请求数与异常回合</summary>
 <div class="scroll"><table><caption>各组为 3 至 8 对，最近秩法的第 90 百分位等于组内最大值。此表仅作描述。</caption><thead><tr><th scope="col">场景</th><th scope="col">版本</th><th scope="col">已测</th><th scope="col">p90 秒</th><th scope="col">p90 token</th><th scope="col">请求</th><th scope="col">超时</th><th scope="col">焦点未知</th><th scope="col">空档超限</th><th scope="col">重复保存</th></tr></thead><tbody><tr><th scope="row">WinForms</th><td>官方</td><td>1</td><td>42.267</td><td>211,416</td><td>5</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
 <tr><th scope="row">WinForms</th><td>5.0</td><td>未测</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-<tr><th scope="row">WPF</th><td>官方</td><td>1</td><td>41.491</td><td>211,054</td><td>5</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">WPF</th><td>官方</td><td>2</td><td>41.491</td><td>211,054</td><td>10</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
 <tr><th scope="row">WPF</th><td>5.0</td><td>未测</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 <tr><th scope="row">VS Code</th><td>官方</td><td>1</td><td>40.021</td><td>167,975</td><td>4</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
 <tr><th scope="row">VS Code</th><td>5.0</td><td>未测</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-<tr><th scope="row">Chrome</th><td>官方</td><td>未测</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><th scope="row">Chrome</th><td>官方</td><td>1</td><td>100.662</td><td>1,110,763</td><td>24</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
 <tr><th scope="row">Chrome</th><td>5.0</td><td>未测</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div>
 </details></div>
 <div data-view="second" data-caption="0 组通过，0 组未通过，4 组待定。" hidden>
@@ -288,7 +288,7 @@ header details[open]{padding-bottom:10px}
 <tr data-half="second"><th scope="row">7</th><td>官方</td><td>未封存</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div></div>
 <div data-trials="wpf" hidden><div class="scroll"><table><caption>WPF · 每对按计划顺序列出，随上方执行顺序筛选。</caption><thead><tr><th scope="col">配对</th><th scope="col">版本</th><th scope="col">轮次</th><th scope="col">业务</th><th scope="col">后台</th><th scope="col">秒</th><th scope="col">总 token</th><th scope="col">请求</th><th scope="col">保存</th><th scope="col">激活</th><th scope="col">最大空档 · ms</th></tr></thead><tbody><tr data-half="first"><th scope="row">1</th><td>官方</td><td>2</td><td>未通过</td><td>保持</td><td>41.491</td><td>211,054</td><td>5</td><td>0</td><td>0</td><td>26</td></tr>
 <tr data-half="first"><th scope="row">1</th><td>5.0</td><td>未封存</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-<tr data-half="first"><th scope="row">2</th><td>官方</td><td>未封存</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr data-half="first"><th scope="row">2</th><td>官方</td><td>5</td><td>未通过</td><td>保持</td><td>39.876</td><td>210,868</td><td>5</td><td>0</td><td>0</td><td>38</td></tr>
 <tr data-half="first"><th scope="row">2</th><td>5.0</td><td>未封存</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 <tr data-half="first"><th scope="row">3</th><td>官方</td><td>未封存</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 <tr data-half="first"><th scope="row">3</th><td>5.0</td><td>未封存</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
@@ -316,7 +316,7 @@ header details[open]{padding-bottom:10px}
 <tr data-half="second"><th scope="row">7</th><td>官方</td><td>未封存</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 <tr data-half="second"><th scope="row">8</th><td>5.0</td><td>未封存</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 <tr data-half="second"><th scope="row">8</th><td>官方</td><td>未封存</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div></div>
-<div data-trials="web" hidden><div class="scroll"><table><caption>Chrome · 每对按计划顺序列出，随上方执行顺序筛选。</caption><thead><tr><th scope="col">配对</th><th scope="col">版本</th><th scope="col">轮次</th><th scope="col">业务</th><th scope="col">后台</th><th scope="col">秒</th><th scope="col">总 token</th><th scope="col">请求</th><th scope="col">保存</th><th scope="col">激活</th><th scope="col">最大空档 · ms</th></tr></thead><tbody><tr data-half="first"><th scope="row">1</th><td>官方</td><td>未封存</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<div data-trials="web" hidden><div class="scroll"><table><caption>Chrome · 每对按计划顺序列出，随上方执行顺序筛选。</caption><thead><tr><th scope="col">配对</th><th scope="col">版本</th><th scope="col">轮次</th><th scope="col">业务</th><th scope="col">后台</th><th scope="col">秒</th><th scope="col">总 token</th><th scope="col">请求</th><th scope="col">保存</th><th scope="col">激活</th><th scope="col">最大空档 · ms</th></tr></thead><tbody><tr data-half="first"><th scope="row">1</th><td>官方</td><td>4</td><td>未通过</td><td>保持</td><td>100.662</td><td>1,110,763</td><td>24</td><td>—</td><td>—</td><td>73</td></tr>
 <tr data-half="first"><th scope="row">1</th><td>5.0</td><td>未封存</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 <tr data-half="first"><th scope="row">2</th><td>官方</td><td>未封存</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 <tr data-half="first"><th scope="row">2</th><td>5.0</td><td>未封存</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
@@ -333,7 +333,7 @@ header details[open]{padding-bottom:10px}
 <tr data-half="second"><th scope="row">8</th><td>5.0</td><td>未封存</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 <tr data-half="second"><th scope="row">8</th><td>官方</td><td>未封存</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div></div>
 <p class="note">“—”表示不适用或没有完整数据。查单任务不记录保存和激活次数。最大空档覆盖整个观测期，超限判定只看与模型回合相交的部分。</p></details>
-<p class="note more">本批全量 · 双路采样的目标间隔为 2 和 2 毫秒。独立核对 3 轮，用量缺证 0 轮。派发前核验 14 次，请求 14 次，记录到 14 条响应。模型和 Max 由宿主在派发前核验，服务端实际推理强度无法独立验证。 <a href="official-04.json">本批公开数据</a></p>
+<p class="note more">本批全量 · 双路采样的目标间隔为 2 和 2 毫秒。独立核对 5 轮，用量缺证 0 轮。派发前核验 43 次，请求 43 次，记录到 43 条响应。模型和 Max 由宿主在派发前核验，服务端实际推理强度无法独立验证。 <a href="official-04.json">本批公开数据</a></p>
 <p class="note">官方组核对随包原生程序、提供方和工具注册，关闭社区插件并移除旧助手覆盖。两组统一使用只读文件沙箱，禁止系统键鼠，保留原生应用审批。四类任务均使用合成数据。</p></details></section>
 <section data-study="3" id="official-batch-3" aria-label="第 3 批 · 测试器误拦内部调用" hidden>
 <p class="kicker">第 3 批 · 测试器误拦内部调用</p>
