@@ -550,6 +550,10 @@ namespace DshComputerUse.Worker
         public static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
         [DllImport("kernel32.dll", SetLastError = true)]
         public static extern bool CloseHandle(IntPtr h);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        public static extern bool GetProcessTimes(IntPtr h, out long created, out long exited, out long kernel, out long user);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        public static extern uint WaitForSingleObject(IntPtr h, uint ms);
         // ---- process ancestry: is a covered window the target app's OWN embedded renderer? ----
         // A WeChat article panel (WeChatAppEx) or an Electron utility process is a legitimate
         // descendant of the app the caller aimed at; an unrelated window on top is not.
@@ -713,7 +717,16 @@ namespace DshComputerUse.Worker
 
         static Thread _thread;
         static volatile bool _preparing;
-        static volatile int _preparationStart;
+        static long _preparationStart;
+        // The renderer wakes only the preparation loop. Serial and frame checks
+        // remain authoritative even after a stale signal or a timed-out wait.
+        static readonly AutoResetEvent PreparationFrame = new AutoResetEvent(false);
+        public static void WaitForPreparationFrame(int ms) { PreparationFrame.WaitOne(ms); }
+        static int VisibleElapsed()
+        {
+            long elapsed = PreparationClock.ElapsedMilliseconds - Interlocked.Read(ref _preparationStart);
+            return (int)Math.Max(0L, Math.Min((long)Int32.MaxValue, elapsed));
+        }
         static int _preparationSerial, _presentedPreparation, _completedPreparation;
         static volatile string _rendererStage = "not-started", _rendererFault;
         static volatile int _lastLoopTick, _lastPresentTick, _lastFailedError;
@@ -738,6 +751,9 @@ namespace DshComputerUse.Worker
         }
         static readonly Stopwatch PreparationClock = Stopwatch.StartNew();
         static readonly PreparationCadence PreparationFrequency = new PreparationCadence();
+        static readonly PreparationCadence SelectionFrequency = new PreparationCadence();
+        const int SelectionNoticeMs = 300;
+        static int _selectionSerial;
         static volatile int _preparationMs = PreparationCadence.FullMs;
         public static int PreparationMs { get { return _preparationMs; } }
         static volatile bool _enabled = true;
@@ -766,17 +782,30 @@ namespace DshComputerUse.Worker
         public static void Prepare(bool on)
         {
             if (!on) { _preparing = false; return; }
-            _preparationStart = 0;
-            _preparationMs = PreparationFrequency.Duration(PreparationClock.ElapsedMilliseconds);
-            Interlocked.Increment(ref _preparationSerial);
+            StartPreparation(false);
+        }
+        public static void PrepareSelection() { StartPreparation(true); }
+        public static void PrepareRunningSelection() { StartPreparation(true, true); }
+        static void StartPreparation(bool selection, bool running = false)
+        {
+            Interlocked.Exchange(ref _preparationStart, 0);
+            long now = PreparationClock.ElapsedMilliseconds;
+            int normal = PreparationFrequency.Duration(now);
+            _preparationMs = !selection ? normal : running ? PreparationCadence.RepeatMs :
+                Math.Min(normal, Math.Min(SelectionNoticeMs, SelectionFrequency.Duration(now)));
+            int serial = Interlocked.Increment(ref _preparationSerial);
+            Volatile.Write(ref _selectionSerial, selection ? serial : unchecked(serial - 1));
             _preparing = true; _enabled = true; _sceneVisible = true; EnsureStarted();
         }
 
         public static void PreparationPresented(int serial)
         {
-            _preparationStart = Environment.TickCount;
-            PreparationFrequency.Presented(PreparationClock.ElapsedMilliseconds);
+            if (!_preparing || serial != Volatile.Read(ref _preparationSerial)) return;
+            Interlocked.Exchange(ref _preparationStart, PreparationClock.ElapsedMilliseconds);
+            var cadence = serial == Volatile.Read(ref _selectionSerial) ? SelectionFrequency : PreparationFrequency;
+            cadence.Presented(PreparationClock.ElapsedMilliseconds);
             Volatile.Write(ref _presentedPreparation, serial);
+            PreparationFrame.Set();
         }
 
         // Nested injection sequences stay observable across drag/key/typing gaps.
@@ -1034,6 +1063,9 @@ namespace DshComputerUse.Worker
             int curBitmap = 0;      // 0 = none, 1 = blue border, 2 = yellow flash
             int paintedFlash = 0;
             int lastPreparationPaint = 0;
+            bool enhancedIdle = Environment.GetEnvironmentVariable("DSH_CU_BOUND_WINDOW") == "1";
+            bool idlePresented = false, retryIdle = false;
+            int lastIdlePresent = 0;
             int alpha = 0;
             bool visible = false;
             int committed = 0;
@@ -1079,6 +1111,7 @@ namespace DshComputerUse.Worker
                     alpha = 0;
                     if (visible) { ShowWindow(hwnd, SW_HIDE); visible = false; }
                     curBitmap = 0; committed = 0; paintedFlash = 0;
+                    idlePresented = retryIdle = false;
                     PumpOverlayMessages(hwnd);
                     Thread.Sleep(12);
                     continue;
@@ -1097,10 +1130,13 @@ namespace DshComputerUse.Worker
                 // brake was visible was luck. Present when EITHER the bitmap or the alpha changed.
                 bool repaint = false;
                 int preparationElapsed = -1;
-                if (want == 7 && (curBitmap != 6 || !PreparationVisible || unchecked(Environment.TickCount - lastPreparationPaint) >= 50))
+                // The closing frame is due at the end of the visible interval,
+                // even when the last animation frame was less than 50 ms ago.
+                if (want == 7 && (curBitmap != 6 || !PreparationVisible || unchecked(Environment.TickCount - lastPreparationPaint) >= 50 ||
+                    (!PreparationComplete && VisibleElapsed() >= PreparationMs)))
                 {
                     lastPreparationPaint = Environment.TickCount;
-                    preparationElapsed = PreparationVisible ? unchecked(lastPreparationPaint - _preparationStart) : 0;
+                    preparationElapsed = PreparationVisible ? VisibleElapsed() : 0;
                     PaintPreparation(bits, vw, vh, preparationElapsed);
                     curBitmap = 6; repaint = true;
                 }
@@ -1156,6 +1192,15 @@ namespace DshComputerUse.Worker
                     breathFrame = true;
                 }
 
+                // In enhanced mode only, merge adjacent alpha-only uploads of
+                // the same idle bitmap. Keep pumping and checking state at the
+                // normal cadence. Never defer a cue, transition or failed frame.
+                bool idle = want == 3 && enhancedIdle;
+                if (!idle) idlePresented = retryIdle = false;
+                if (idle && idlePresented && visible && !repaint && !flashFrame &&
+                    unchecked((uint)(Environment.TickCount - lastIdlePresent)) < 32u)
+                    target = alpha;
+
                 // Exponential ease, deliberately slow: the blue border glides between
                 // states over ~1.5-2 s (the user asked for a gradient, never a blink).
                 // The yellow screenshot cue keeps a middling speed so it still reads as
@@ -1176,7 +1221,7 @@ namespace DshComputerUse.Worker
                 }
 
                 // Present on a new bitmap, a moving alpha, or a cue frame (see the flags above).
-                if (diff != 0 || repaint || flashFrame)
+                if (diff != 0 || repaint || flashFrame || retryIdle)
                 {
                     BLENDFUNCTION bf = new BLENDFUNCTION();
                     bf.BlendOp = AC_SRC_OVER; bf.BlendFlags = 0;
@@ -1196,6 +1241,12 @@ namespace DshComputerUse.Worker
                         Interlocked.Increment(ref _presentAttempts);
                         bool presented = UpdateLayeredWindow(hwnd, screenDc, ref dst, ref size, memDc, ref src, 0, ref bf, ULW_ALPHA);
                         int nativeError = presented ? 0 : Marshal.GetLastWin32Error();
+                        if (idle)
+                        {
+                            idlePresented = presented;
+                            retryIdle = !presented;
+                            if (presented) lastIdlePresent = Environment.TickCount;
+                        }
                         if (presented)
                         {
                             _lastPresentTick = Environment.TickCount;
@@ -1219,12 +1270,18 @@ namespace DshComputerUse.Worker
                             PreparationPresented(preparationSerial);
                         }
                         if (presented && want == 7 && preparationElapsed >= PreparationMs)
+                        {
                             Volatile.Write(ref _completedPreparation, preparationSerial);
+                            PreparationFrame.Set();
+                        }
                     }
                     else if (visible) { ShowWindow(hwnd, SW_HIDE); visible = false; }
                 }
                 PumpOverlayMessages(hwnd);
-                Thread.Sleep(16);
+                int delay = 16;
+                if (want == 7 && PreparationVisible && !PreparationComplete)
+                    delay = Math.Max(1, Math.Min(delay, PreparationMs - VisibleElapsed()));
+                Thread.Sleep(delay);
             }
         }
 
@@ -2511,6 +2568,7 @@ namespace DshComputerUse.Worker
         /// Polled from the monitor thread. Audits and notifies TRANSITIONS only.
         static void PollSecureDesktop()
         {
+            if (Program.IsolatedTest.Enabled) Program.IsolatedTest.PollDesktop();
             if (!SecureWatch.Observe(InputDesktopReachable())) return;
             bool active = SecureWatch.Active;
             Program.AuditRecord(active ? "SECURE-DESKTOP-ENGAGED" : "SECURE-DESKTOP-CLEARED",
@@ -2947,7 +3005,7 @@ namespace DshComputerUse.Worker
 
         static readonly HashSet<string> ReadOnlyOps = new HashSet<string> {
             "selftest", "cursor", "panic", "resume", "recover", "echoargs", "ping", "screens",
-            "windows", "uia", "uiaFromPoint", "uiaFocused", "waitForIdle", "clipRead",
+            "windows", "windowBinding", "uia", "uiaFromPoint", "uiaFocused", "waitForIdle", "clipRead",
             "capture", "ocr", "ocrImage", "annotate", "waitStable", "waitChange", "focus", "frameSig", "probe",
             // diagnostics that must be able to ANSWER while a brake is up: they send no input and
             // light nothing, which is exactly when someone needs to inspect the release decision
@@ -3562,20 +3620,533 @@ namespace DshComputerUse.Worker
         }
     }
 
+    // A standby process has no desktop protocol, hooks, lease or input observer.
+    // Only the host's redirected pipe can transfer control to the normal entry.
+    static class WorkerStart
+    {
+        // Resolve and compile only these managed bodies. In particular, do not
+        // call them, run class constructors explicitly, or start a UIA thread.
+        static void CompileOnly(Type owner, params string[] names)
+        {
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.DeclaredOnly |
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.NonPublic;
+            foreach (string name in names)
+                System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(owner.GetMethod(name, flags).MethodHandle);
+        }
+
+        // Load the first-frame fonts and GDI+ text pipeline into this
+        // process while discovery is in flight. Draw only a fixed label into
+        // private memory. No screen DC, window, hook or application query.
+        static void WarmNoticeText()
+        {
+            try
+            {
+                using (var image = new System.Drawing.Bitmap(128, 48))
+                using (var canvas = System.Drawing.Graphics.FromImage(image))
+                using (var title = new Font("Microsoft YaHei UI", 12.5f, FontStyle.Bold))
+                using (var detail = new Font("Microsoft YaHei UI", 9f))
+                using (var brush = new SolidBrush(Color.White))
+                {
+                    canvas.DrawString("即将开始", title, brush, 0f, 0f);
+                    canvas.DrawString("Ctrl+Esc 暂停", detail, brush, 0f, 24f);
+                }
+            }
+            catch (ArgumentException) { }
+            catch (System.Runtime.InteropServices.ExternalException) { }
+            // Optional cache only. Actual presentation still has to succeed.
+        }
+
+        static void WarmManagedCode()
+        {
+            CompileOnly(typeof(Program), "StartWorker", "Handle", "HandleCore", "PrepareActuation", "RuntimeIdentity",
+                "WaitForQuietInput", "CheckHumanInput", "EnsureDesktopOwnership", "WriteLine");
+            CompileOnly(typeof(Panic), "Init", "HookThread", "RequireControlHooks", "RequireNormalDesktop",
+                "CheckOp", "Check", "TryLightCycle", "CooperationState", "SyncFromFile", "SyncExitedFromFile");
+            CompileOnly(typeof(Program), "IsSelectionNotice", "IsRunningSelectionNotice");
+            // Compile before a possible read. Never instantiate a UIA object,
+            // ask for a window identity or collect any text while on standby.
+            CompileOnly(typeof(Program), "BoundStartTicks", "UiWindowWitness", "UiClockMs", "Uia", "ReadDocument");
+            CompileOnly(typeof(Glow), "RenderOverlay", "RenderFrames", "PaintPreparation", "PaintBlue",
+                "StartPreparation", "EnsureStarted", "ThreadProc", "Run", "PumpOverlayMessages",
+                "PreparationPresented", "VisibleElapsed", "WaitForPreparationFrame", "WithGraphics",
+                "PaintEdgeRail", "OverlayDisplay", "AddRound", "EdgeRailThickness");
+            // Independent scratch serializer. No protocol messages, worker
+            // state, or host data enter this round trip.
+            var codec = new JavaScriptSerializer();
+            string empty = codec.Serialize(new Dictionary<string, object>());
+            if (empty != "{}" || codec.Deserialize<Dictionary<string, object>>(empty).Count != 0)
+                throw new InvalidOperationException();
+        }
+
+        [STAThread]
+        static int Main(string[] args)
+        {
+            const string key = "DSH_CU_STANDBY";
+            string token = Environment.GetEnvironmentVariable(key);
+            if (token != null || (args.Length > 0 && args[0] == "--standby"))
+            {
+                Guid nonce;
+                if (args.Length != 1 || args[0] != "--standby" || !Guid.TryParseExact(token, "N", out nonce) ||
+                    token != nonce.ToString("N") || !Console.IsInputRedirected || !Console.IsOutputRedirected ||
+                    Environment.GetEnvironmentVariable("DSH_CU_BOUND_WINDOW") != "1" ||
+                    Environment.GetEnvironmentVariable("DSH_CU_STRICT_CYCLE") != "1") return 2;
+                try {
+                    int finished = 0;
+                    using (var timeout = new System.Threading.Timer(delegate {
+                        if (Interlocked.CompareExchange(ref finished, 1, 0) == 0) Environment.Exit(2);
+                    }, null, 10000, Timeout.Infinite)) {
+                        WarmManagedCode();
+                        WarmNoticeText();
+                        var input = Console.OpenStandardInput();
+                        foreach (byte b in Encoding.ASCII.GetBytes("START " + token + "\n"))
+                            if (input.ReadByte() != b) return 2;
+                        if (Interlocked.CompareExchange(ref finished, 1, 0) != 0) return 2;
+                    }
+                    Environment.SetEnvironmentVariable(key, null);
+                } catch { return 2; }
+                args = new string[0];
+            }
+            return Program.StartWorker(args);
+        }
+    }
+
     static class Program
     {
         public const int ProtocolVersion = 2;
         public static readonly string WorkerGeneration = Guid.NewGuid().ToString("N");
         static Dictionary<string, object> RuntimeIdentity()
         {
-            return Dict("packageVersion", Environment.GetEnvironmentVariable("DSH_CU_PACKAGE_VERSION") ?? "unreported",
+            var identity = Dict("packageVersion", Environment.GetEnvironmentVariable("DSH_CU_PACKAGE_VERSION") ?? "unreported",
                 "buildId", Environment.GetEnvironmentVariable("DSH_CU_BUILD_ID") ?? "unreported",
                 "sourceHash", Environment.GetEnvironmentVariable("DSH_CU_SOURCE_HASH") ?? "unreported",
                 "binaryHash", Environment.GetEnvironmentVariable("DSH_CU_BINARY_HASH") ?? "unreported",
                 "protocolVersion", ProtocolVersion, "workerGeneration", WorkerGeneration, "backgroundOnly", true,
-                "strictCycle", ForegroundGuard.Enabled);
+                "strictCycle", ForegroundGuard.Enabled, "backgroundRadioSelect", ForegroundGuard.Enabled);
+            if (BoundWindow.Enabled) identity["strictWindowControls"] = true;
+            if (IsolatedTest.Enabled) {
+                IsolatedTest.Check();
+                identity["isolatedNonInput"] = true;
+                if (IsolatedTest.ReadOnly) identity["isolatedReadOnly"] = true;
+                identity["isolatedHwnd"] = IsolatedTest.Window.ToInt32();
+                identity["isolatedPid"] = IsolatedTest.Pid;
+                if (IsolatedTest.DualRead) identity["isolatedTargets"] = IsolatedTest.ReadTargets();
+            }
+            return identity;
         }
-        // Strict standalone sessions only. Out-of-context events use the existing
+
+        // Separate evidence for an isolated regression host. This does NOT prove a
+        // background window on the input desktop. The scope is fixed before ready,
+        // cannot be supplied by a tool and cannot expand to additional applications.
+        internal static class IsolatedTest
+        {
+            const string Prefix = "DshIsolatedTest-";
+            const string FixtureHash = "a3c323cd9c2739b7d19b40ad83d6f6956c14b0e52676a5ed2b4108701d1f3df9";
+            internal const string Evidence = "isolated-noninput";
+            static readonly string requested = Environment.GetEnvironmentVariable("DSH_CU_ISOLATED_TEST_TARGET");
+            static readonly string second = Environment.GetEnvironmentVariable("DSH_CU_ISOLATED_TEST_TARGET_2");
+            internal static readonly bool Enabled = requested != null || second != null;
+            internal static readonly bool ReadOnly = Enabled && Environment.GetEnvironmentVariable("DSH_CU_ISOLATED_READ_ONLY") == "1";
+            internal static readonly bool DualRead = ReadOnly && second != null;
+            internal static IntPtr Window { get; private set; }
+            internal static int Pid { get; private set; }
+            static string desktop, jobName, witness;
+            static uint windowThread, hostThread;
+            static Process host, self, app;
+            static IntPtr secondWindow;
+            static uint secondThread;
+            static Process secondApp;
+            static string secondWitness;
+            static int secondPid, reserved;
+            static volatile bool failed;
+            [DllImport("kernel32.dll", CharSet=CharSet.Unicode)]
+            static extern IntPtr OpenJobObject(uint access, bool inherit, string name);
+            [DllImport("kernel32.dll")]
+            static extern bool IsProcessInJob(IntPtr process, IntPtr job, out bool member);
+            [DllImport("kernel32.dll")]
+            static extern bool QueryInformationJobObject(IntPtr job, int type, out ExtendedJobLimits limits, int size, out int returned);
+            [StructLayout(LayoutKind.Sequential)]
+            struct JobLimits {
+                public long perProcess, perJob; public uint flags; public UIntPtr min, max;
+                public uint active; public UIntPtr affinity; public uint priority, scheduling;
+            }
+            [StructLayout(LayoutKind.Sequential)]
+            struct ExtendedJobLimits {
+                public JobLimits basic;
+                public ulong readOps, writeOps, otherOps, readBytes, writeBytes, otherBytes;
+                public UIntPtr processMemory, jobMemory, peakProcess, peakJob;
+            }
+            [DllImport("user32.dll")] internal static extern IntPtr GetProcessWindowStation();
+            internal static string Name(IntPtr obj) {
+                int needed;
+                var name = new StringBuilder(256);
+                if (obj == IntPtr.Zero || !Native.GetUserObjectInformation(obj, 2, name, 512, out needed))
+                    throw new InvalidOperationException();
+                return name.ToString();
+            }
+            static bool Member(Process process, IntPtr job) {
+                bool member;
+                return !process.HasExited && IsProcessInJob(process.Handle, job, out member) && member;
+            }
+            static bool SameJob() {
+                // Never keep a job handle open across calls: the launcher owns its lifetime.
+                IntPtr job = OpenJobObject(4 /* JOB_OBJECT_QUERY */, false, jobName);
+                if (job == IntPtr.Zero) return false;
+                try {
+                    ExtendedJobLimits limits; int count;
+                    return QueryInformationJobObject(job, 9, out limits, Marshal.SizeOf(typeof(ExtendedJobLimits)), out count) &&
+                        (limits.basic.flags & 0x2000) != 0 && (limits.basic.flags & 0x1800) == 0 &&
+                        Member(host, job) && Member(self, job) && Member(app, job) &&
+                        (secondApp == null || Member(secondApp, job));
+                } finally { Native.CloseHandle(job); }
+            }
+            static bool DesktopOk() {
+                IntPtr input = Native.OpenInputDesktop(0, false, 1);
+                if (input == IntPtr.Zero) return false;
+                try {
+                    return String.Equals(Name(GetProcessWindowStation()), "WinSta0", StringComparison.OrdinalIgnoreCase) &&
+                        Name(input) == "Default" && Name(Native.GetThreadDesktop(Native.GetCurrentThreadId())) == desktop &&
+                        Name(Native.GetThreadDesktop(hostThread)) == desktop &&
+                        Name(Native.GetThreadDesktop(windowThread)) == desktop &&
+                        (secondThread == 0 || Name(Native.GetThreadDesktop(secondThread)) == desktop) &&
+                        Native.GetForegroundWindow() == IntPtr.Zero;
+                } finally { Native.CloseDesktop(input); }
+            }
+            static bool LiveWindow(IntPtr hwnd, int pid, uint thread) {
+                uint owner;
+                return Native.GetWindowThreadProcessId(hwnd, out owner) == thread &&
+                    owner == pid && GetAncestor(hwnd, 2) == hwnd && Native.IsWindowVisible(hwnd) &&
+                    Native.IsWindowEnabled(hwnd) && !Native.IsIconic(hwnd);
+            }
+            static bool Bound() {
+                return !failed && SameJob() && DesktopOk() && LiveWindow(Window, Pid, windowThread) &&
+                    (!DualRead || LiveWindow(secondWindow, secondPid, secondThread)) && !failed;
+            }
+            static bool ReadFixture(IntPtr hwnd, int pid) {
+                string exe = Path.GetFileName(ProcessImagePath((uint)pid));
+                return BoundWindow.Enabled && ClassOf(hwnd) == "Chrome_WidgetWin_1" &&
+                    (String.Equals(exe, "chrome.exe", StringComparison.OrdinalIgnoreCase) ||
+                     String.Equals(exe, "code.exe", StringComparison.OrdinalIgnoreCase));
+            }
+            internal static bool Initialize() {
+                try {
+                    if (requested == null || (second != null && !ReadOnly)) return false;
+                    desktop = Environment.GetEnvironmentVariable("DSH_PRIVATE_TEST_DESKTOP");
+                    if (!ForegroundGuard.Enabled || Environment.GetEnvironmentVariable("DSH_PRIVATE_TEST_ACTIVE") != "1" ||
+                        desktop == null || !desktop.StartsWith(Prefix, StringComparison.Ordinal)) return false;
+                    string uuid = desktop.Substring(Prefix.Length);
+                    Guid id; int hwnd, pid, parent; uint owner;
+                    var pair = requested.Split(':');
+                    if (!Guid.TryParseExact(uuid, "D", out id) || id.ToString("D") != uuid ||
+                        uuid[14] != '4' || "89ab".IndexOf(uuid[19]) < 0 || pair.Length != 2 ||
+                        !Int32.TryParse(pair[0], out hwnd) || hwnd <= 0 || !Int32.TryParse(pair[1], out pid) || pid <= 0 ||
+                        !Int32.TryParse(Environment.GetEnvironmentVariable("DSH_CU_HOST_PID"), out parent) ||
+                        parent <= 0 || parent == pid) return false;
+                    jobName = @"Local\DshIsolatedJob-" + uuid;
+                    Window = new IntPtr(hwnd); Pid = pid;
+                    self = Process.GetCurrentProcess(); app = Process.GetProcessById(pid); host = Process.GetProcessById(parent);
+                    if (self.Id == pid || self.Id == parent || !SameJob() ||
+                        // A read-only renderer descends from the owned app launcher.
+                        // The mutable form must still be a direct child.
+                        !ProcessDescendsFrom(self.Id, parent, true) || !ProcessDescendsFrom(pid, parent, !ReadOnly) ||
+                        app.StartTime < host.StartTime || self.StartTime < app.StartTime) return false;
+                    var first = host.Threads[0];
+                    foreach (ProcessThread thread in host.Threads) if (thread.StartTime < first.StartTime) first = thread;
+                    hostThread = (uint)first.Id;
+                    if (DualRead) {
+                        int other;
+                        var pair2 = second.Split(':');
+                        if (pair2.Length != 2 || !Int32.TryParse(pair2[0], out other) || other <= 0 || other == hwnd ||
+                            !Int32.TryParse(pair2[1], out secondPid) || secondPid <= 0 || secondPid == Pid ||
+                            secondPid == parent || secondPid == self.Id || second != other + ":" + secondPid ||
+                            requested != hwnd + ":" + pid) return false;
+                        secondApp = Process.GetProcessById(secondPid);
+                        if (!SameJob() || !ProcessDescendsFrom(secondPid, parent, false) ||
+                            secondApp.StartTime < host.StartTime || self.StartTime < secondApp.StartTime) return false;
+                        secondWindow = new IntPtr(other);
+                        secondThread = Native.GetWindowThreadProcessId(secondWindow, out owner);
+                        if (secondThread == 0 || owner != secondPid) return false;
+                    }
+                    windowThread = Native.GetWindowThreadProcessId(Window, out owner);
+                    if (owner != pid || windowThread == 0 || !Bound()) return false;
+                    // Read-only targets are fixed before ready. This worker
+                    // cannot use the form mutation protocol or prepare input.
+                    if (ReadOnly) {
+                        if (!ReadFixture(Window, Pid) || (DualRead && !ReadFixture(secondWindow, secondPid))) return false;
+                        if (DualRead) secondWitness = UiWindowWitness(secondWindow);
+                    } else using (var file = File.OpenRead(ProcessImagePath((uint)pid)))
+                    using (var sha = System.Security.Cryptography.SHA256.Create())
+                        if (BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "").ToLowerInvariant() != FixtureHash)
+                            return false;
+                    witness = UiWindowWitness(Window);
+                    Check();
+                    return true;
+                } catch { return false; }
+            }
+            internal static void Invalidate() { failed = true; }
+            internal static void PollDesktop() {
+                try { if (!DesktopOk()) failed = true; } catch { failed = true; }
+            }
+            internal static void Check() {
+                try {
+                    if (Bound() && UiWindowWitness(Window) == witness &&
+                        (!DualRead || UiWindowWitness(secondWindow) == secondWitness) && !failed) return;
+                } catch { }
+                failed = true;
+                throw InputInterrupted("BACKGROUND_FOCUS", _operationDispatched
+                    ? "Private desktop evidence lost after submission. Outcome unknown. Do not replay."
+                    : "Private desktop or target evidence lost. Stop this worker.");
+            }
+            internal static object[] ReadTargets() {
+                return new object[] { Dict("hwnd", Window.ToInt32(), "pid", Pid),
+                    Dict("hwnd", secondWindow.ToInt32(), "pid", secondPid) };
+            }
+            static int Owner(int hwnd) {
+                return hwnd == Window.ToInt32() ? Pid : DualRead && hwnd == secondWindow.ToInt32() ? secondPid : 0;
+            }
+            // Only the serial request loop writes reserved. A failed or abandoned
+            // preview cannot be exchanged for another window, even after Reset.
+            internal static void BeginPreview(int hwnd) {
+                if (!DualRead || failed || reserved != 0 || Owner(hwnd) == 0)
+                    throw NotDispatched("BACKGROUND_SCOPE", "A new isolated preview is unavailable.");
+                reserved = hwnd;
+            }
+            internal static bool Matches(int hwnd, uint pid) {
+                return pid != 0 && (!DualRead || reserved == hwnd) && pid == Owner(hwnd);
+            }
+            internal static void CompleteRead(int hwnd, int pid, Dictionary<string,object> data) {
+                if (!DualRead || failed || !Matches(hwnd, (uint)pid) ||
+                    !Object.Equals(data["hwnd"], (long)hwnd) || !Object.Equals(data["pid"], (uint)pid) ||
+                    !Object.Equals(data["documentOnly"], true))
+                    throw NotDispatched("BACKGROUND_SCOPE", "Isolated document identity changed.");
+                reserved = 0;
+            }
+            internal static bool Fields(Dictionary<string,object> a, params string[] fields) {
+                return a.Keys.All(k => k == "__cycle" || k == "__kickoff" || k == "__inputSeries" ||
+                    (BoundWindow.Enabled && (k == "__hostDebug" || k == "__hostFull") && a[k] is bool) ||
+                    fields.Contains(k));
+            }
+            internal static bool Allowed(string op, Dictionary<string,object> a) {
+                if (a == null || !a.ContainsKey("__cycle") || !Object.Equals(a["__cycle"], true)) return false;
+                if (ReadOnly) {
+                    if (!BoundWindow.Enabled || !a.ContainsKey("hwnd") || !(a["hwnd"] is int) ||
+                        !a.ContainsKey("documentText") || !Object.Equals(a["documentText"], true)) return false;
+                    int hwnd = (int)a["hwnd"], pid = Owner(hwnd);
+                    if (pid == 0 || (DualRead && reserved !=
+                        (op == "windowBinding" && GetB(a, "preview", false) ? 0 : hwnd))) return false;
+                    if (op == "windowBinding") return Fields(a, "hwnd", "documentText", "preview", "previewId");
+                    return op == "uia" && a.ContainsKey("expectPid") && Object.Equals(a["expectPid"], pid) && ControlShape(op, a);
+                }
+                if (a.ContainsKey("documentText")) return false;
+                if (op == "cuaPrepare")
+                    return Fields(a, "selection", "activation", "selectionNotice", "selectionRunning", "selectionMethod") &&
+                        ((!a.ContainsKey("selectionRunning") && !a.ContainsKey("selectionMethod")) || IsRunningSelectionNotice(op, a)) &&
+                        a.ContainsKey("selection") && a["selection"] is bool &&
+                        a.ContainsKey("activation") && a["activation"] is bool &&
+                        a.ContainsKey("selectionNotice") && a["selectionNotice"] is bool;
+                if (op == "focus")
+                    return Fields(a, "expectHwnd", "strictHwnd", "refocus") &&
+                        a.ContainsKey("expectHwnd") && Object.Equals(a["expectHwnd"], Window.ToInt32()) &&
+                        a.ContainsKey("strictHwnd") && Object.Equals(a["strictHwnd"], true) &&
+                        a.ContainsKey("refocus") && Object.Equals(a["refocus"], false);
+                if (!a.ContainsKey("hwnd") || !Object.Equals(a["hwnd"], Window.ToInt32())) return false;
+                if (op == "windowBinding") return BoundWindow.Enabled && Fields(a, "hwnd");
+                return a.ContainsKey("expectPid") && Object.Equals(a["expectPid"], Pid) && ControlShape(op, a);
+            }
+            internal static bool ControlShape(string op, Dictionary<string,object> a) {
+                if (a.ContainsKey("binding") != BoundWindow.Enabled) return false;
+                if (a.ContainsKey("documentText"))
+                    return BoundWindow.Enabled && op == "uia" && Object.Equals(a["documentText"], true) &&
+                        Fields(a, "hwnd", "expectPid", "binding", "query", "targets", "depth", "maxNodes", "limit", "budgetMs", "documentText") &&
+                        a.ContainsKey("query") && Object.Equals(a["query"], true) &&
+                        a.ContainsKey("targets") && Object.Equals(a["targets"], false);
+                if (op == "uia")
+                    return Fields(a, "hwnd", "expectPid", "binding", "query", "targets", "depth", "maxNodes", "limit", "budgetMs") &&
+                        a.ContainsKey("query") && Object.Equals(a["query"], true) && a.ContainsKey("targets") && a["targets"] is bool;
+                if (op != "uiaAct" || !Fields(a, "hwnd", "expectPid", "binding", "target", "action", "requireUnique", "backgroundOnly", "value") ||
+                    !a.ContainsKey("target") || String.IsNullOrEmpty(a["target"] as string) ||
+                    !a.ContainsKey("backgroundOnly") || !Object.Equals(a["backgroundOnly"], true) ||
+                    !a.ContainsKey("requireUnique") || !Object.Equals(a["requireUnique"], true)) return false;
+                string action = GetS(a, "action", "");
+                return action == "setValue" ? a.ContainsKey("value") && a["value"] is string :
+                    (action == "invoke" || action == "select") && !a.ContainsKey("value");
+            }
+        }
+        // A host-only native observation. Neither an HWND nor a returned nonce
+        // grants access. The host must independently authorize every request.
+        static class BoundWindow
+        {
+            internal static readonly bool Enabled = Environment.GetEnvironmentVariable("DSH_CU_BOUND_WINDOW") == "1";
+            internal static bool Applies(string op) {
+                return Enabled && (op == "windowBinding" || op == "uia" || op == "uiaAct");
+            }
+            internal static bool Allowed(string op, Dictionary<string,object> a) {
+                if (!Applies(op)) return op != "windowBinding" && (a == null || (!a.ContainsKey("binding") && !a.ContainsKey("documentText")));
+                if (!ForegroundGuard.Enabled || a == null || !a.ContainsKey("__cycle") || !Object.Equals(a["__cycle"], true) ||
+                    !a.ContainsKey("hwnd") || !(a["hwnd"] is int) || (int)a["hwnd"] <= 0) return false;
+                if (op == "windowBinding") {
+                    if (!a.ContainsKey("documentText")) return IsolatedTest.Fields(a, "hwnd");
+                    return Object.Equals(a["documentText"], true) &&
+                        ((IsolatedTest.Fields(a, "hwnd", "documentText", "preview") &&
+                            a.ContainsKey("preview") && Object.Equals(a["preview"], true)) ||
+                         (IsolatedTest.Fields(a, "hwnd", "documentText", "previewId") &&
+                            a.ContainsKey("previewId") && a["previewId"] is string && ((string)a["previewId"]).Length == 32));
+                }
+                return a.ContainsKey("expectPid") && a["expectPid"] is int && (int)a["expectPid"] > 0 &&
+                    a.ContainsKey("binding") && a["binding"] is string && IsolatedTest.ControlShape(op, a);
+            }
+
+            sealed class Identity {
+                internal int hwnd, pid;
+                internal bool documentText, foreground;
+                internal uint thread;
+                internal string title, image, desktop, started, witness, token;
+                internal readonly long epoch = Panic.InputEpoch, revision = Panic.HumanRevision;
+                internal readonly Stopwatch clock = Stopwatch.StartNew();
+                internal bool Current {
+                    get { return clock.ElapsedMilliseconds < 60000 && epoch == Panic.InputEpoch &&
+                        revision == Panic.HumanRevision && !Panic.Stopped && !Panic.Exited && !Panic.Engaged; }
+                }
+                internal bool Same(Identity other) {
+                    return Current && foreground == other.foreground && MatchesPreview(other);
+                }
+                internal bool MatchesPreview(Identity other) {
+                    return other.Current && clock.ElapsedMilliseconds < 60000 && revision == other.revision &&
+                        hwnd == other.hwnd && pid == other.pid && documentText == other.documentText &&
+                        thread == other.thread && started == other.started && title == other.title &&
+                        image == other.image && desktop == other.desktop && witness == other.witness;
+                }
+            }
+            static volatile Identity active;
+            static volatile Identity preview;
+            internal static void Reset() { active = null; preview = null; }
+            static string Evidence {
+                get { var view = active; return IsolatedTest.Enabled ? IsolatedTest.Evidence :
+                    (view != null && view.foreground ? "foreground-sampled" : "background-sampled"); }
+            }
+            static Exception Lost() {
+                Reset();
+                return InputInterrupted("BACKGROUND_SCOPE", _operationDispatched
+                    ? "Window binding lost after dispatch. Effect uncertain. Stop without replay."
+                    : "Window binding unavailable or expired. Confirm the authorized window and observe again.");
+            }
+            static string Desktop(uint thread) {
+                string current = IsolatedTest.Name(Native.GetThreadDesktop(Native.GetCurrentThreadId()));
+                if (current != IsolatedTest.Name(Native.GetThreadDesktop(thread))) throw Lost();
+                if (IsolatedTest.Enabled) {
+                    IsolatedTest.Check();
+                    return current;
+                }
+                IntPtr input = Native.OpenInputDesktop(0, false, 1);
+                if (input == IntPtr.Zero) throw Lost();
+                try {
+                    if (current != "Default" || IsolatedTest.Name(input) != current ||
+                        !String.Equals(IsolatedTest.Name(IsolatedTest.GetProcessWindowStation()), "WinSta0",
+                            StringComparison.OrdinalIgnoreCase)) throw Lost();
+                    return current;
+                } finally { Native.CloseDesktop(input); }
+            }
+            static Identity Sample(int hwnd, bool documentText, bool metadataOnly = false) {
+                Panic.RequireNormalDesktop();
+                CheckHumanInput();
+                if (!metadataOnly || IsolatedTest.Enabled) ForegroundGuard.Check();
+                try {
+                    var h = new IntPtr(hwnd);
+                    var view = new Identity { hwnd = hwnd, documentText = documentText };
+                    uint owner, after;
+                    view.thread = Native.GetWindowThreadProcessId(h, out owner);
+                    if (owner == 0 || owner > Int32.MaxValue || view.thread == 0 ||
+                        (IsolatedTest.Enabled && !IsolatedTest.Matches(hwnd, owner)) ||
+                        h != GetAncestor(h, 2) || !Native.IsWindowVisible(h) || !Native.IsWindowEnabled(h) ||
+                        Native.IsIconic(h) || !DesktopOwned || !Panic.CycleLit || !view.Current) throw Lost();
+                    view.desktop = Desktop(view.thread);
+                    if (!IsolatedTest.Enabled) {
+                        IntPtr fg = Native.GetForegroundWindow(), root = GetAncestor(h, 3);
+                        if (fg == IntPtr.Zero || root == IntPtr.Zero || GetAncestor(fg, 3) == IntPtr.Zero) throw Lost();
+                        view.foreground = fg == h;
+                        if (root == GetAncestor(fg, 3) && !(documentText && view.foreground)) throw Lost();
+                    }
+                    view.pid = (int)owner;
+                    if (IsHostWindow(h) || view.pid == Process.GetCurrentProcess().Id) throw Lost();
+                    view.image = ProcessImagePath(owner);
+                    view.title = WinTitleOf(h);
+                    if (String.IsNullOrWhiteSpace(view.image) || !Path.IsPathRooted(view.image) ||
+                        String.IsNullOrWhiteSpace(view.title) || view.title.Length >= 511) throw Lost();
+                    view.started = BoundStartTicks(owner).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    view.witness = UiWindowWitness(h);
+                    if (Native.GetWindowThreadProcessId(h, out after) != view.thread || after != owner ||
+                        !view.Current) throw Lost();
+                    return view;
+                } catch { throw Lost(); }
+            }
+            internal static Dictionary<string,object> Observe(Dictionary<string,object> args) {
+                bool metadataOnly = GetB(args, "preview", false);
+                if (metadataOnly && IsolatedTest.DualRead) IsolatedTest.BeginPreview((int)args["hwnd"]);
+                var view = Sample((int)args["hwnd"], GetB(args, "documentText", false), metadataOnly);
+                var pending = preview;
+                preview = null;
+                if (view.documentText) {
+                    // A title preview cannot authorize a UIA read. The human may
+                    // click the consent card before the new input epoch is bound.
+                    active = null;
+                    UiTargets.Clear(); UiTargetKeys.Clear(); UiTargetOrder.Clear();
+                    if (metadataOnly) {
+                        view.token = Guid.NewGuid().ToString("N");
+                        preview = view;
+                        return Dict("hwnd", view.hwnd, "pid", view.pid, "title", view.title, "imagePath", view.image,
+                            "desktop", view.desktop, "processStartTicks", view.started, "previewId", view.token,
+                            "foreground", IsolatedTest.Enabled ? IsolatedTest.Evidence :
+                            (view.foreground ? "foreground-sampled" : "background-sampled"));
+                    }
+                    if (pending == null || !Object.Equals(args["previewId"], pending.token) ||
+                        !pending.MatchesPreview(view)) throw Lost();
+                }
+                Identity prior = active;
+                if (prior != null && prior.Same(view)) view = prior; // no renewal
+                else {
+                    // An older element token must never work with the next binding.
+                    UiTargets.Clear(); UiTargetKeys.Clear(); UiTargetOrder.Clear();
+                    view.token = Guid.NewGuid().ToString("N");
+                    active = view;
+                }
+                var result = Dict("hwnd", view.hwnd, "pid", view.pid, "title", view.title, "imagePath", view.image,
+                    "desktop", view.desktop, "processStartTicks", view.started, "binding", view.token, "foreground", Evidence);
+                if (view.documentText) {
+                    result["previewId"] = pending.token;
+                    result["cooperation"] = Panic.CooperationState();
+                }
+                return result;
+            }
+            internal static void Check(Dictionary<string,object> a = null) {
+                var view = active;
+                if (view == null || !view.Current || (a != null && (!Object.Equals(a["hwnd"], view.hwnd) ||
+                    !Object.Equals(a["expectPid"], view.pid) || !Object.Equals(a["binding"], view.token))) ||
+                    (a != null && view.documentText != GetB(a, "documentText", false)) ||
+                    !view.Same(Sample(view.hwnd, view.documentText)) || active != view) throw Lost();
+                ForegroundGuard.Check();
+                CheckHumanInput();
+            }
+            internal static void Confirm(string op, Dictionary<string,object> a, Dictionary<string,object> data) {
+                if (op == "windowBinding" && GetB(a, "preview", false)) {
+                    var p = preview;
+                    if (active != null || p == null || !p.Current || data == null || data.ContainsKey("binding") ||
+                        !Object.Equals(data["previewId"], p.token) || !p.Same(Sample(p.hwnd, true, true))) throw Lost();
+                    return;
+                }
+                Check(op == "windowBinding" ? null : a);
+                if (data == null) return;
+                var view = active;
+                if (view == null || !view.Current) throw Lost();
+                data["binding"] = view.token;
+                data["foreground"] = Evidence;
+                if (view.documentText && op == "uia") {
+                    active = null;
+                    if (IsolatedTest.DualRead) IsolatedTest.CompleteRead(view.hwnd, view.pid, data);
+                }
+            }
+        }
+
+        // Strict cycles and scoped window controls. Out-of-context events use the existing
         // control thread's message pump. No titles or input are captured here.
         internal static class ForegroundGuard
         {
@@ -3606,21 +4177,33 @@ namespace DshComputerUse.Worker
             }
             static void Changed(IntPtr unused, uint id, IntPtr hwnd, int obj, int child, uint thread, uint time)
             {
+                if (IsolatedTest.Enabled) IsolatedTest.Invalidate();
                 try { lock (sync) history.Notify(hwnd.ToInt64(), PidOf(hwnd)); }
                 catch { lock (sync) history.Notify(0, 0); }
             }
             internal static void Reset()
             {
+                if (BoundWindow.Enabled) BoundWindow.Reset();
                 if (Enabled) lock (sync) history.Reset();
             }
             internal static bool Applies(string op, Dictionary<string, object> args)
             {
+                // No control, UIA data or foreground lease is granted by the
+                // metadata preview. Do not begin the read interval before consent.
+                if (BoundWindow.Enabled && !IsolatedTest.Enabled && op == "windowBinding" &&
+                    args != null && GetB(args, "preview", false)) return false;
                 return Enabled && args != null && GetB(args, "__cycle", false) &&
-                    (op == "windows" || op == "uia" || op == "uiaAct" || op == "capture" || op == "ocr");
+                    (BoundWindow.Enabled ? BoundWindow.Applies(op) :
+                        (op == "windows" || op == "uia" || op == "uiaAct" || op == "capture" || op == "ocr"));
             }
             internal static void Check()
             {
                 if (!Enabled) return;
+                if (IsolatedTest.Enabled) {
+                    if (!ready || !Panic.CycleLit) IsolatedTest.Invalidate();
+                    IsolatedTest.Check();
+                    return;
+                }
                 lock (sync) {
                     IntPtr foreground = Native.GetForegroundWindow();
                     uint pid = PidOf(foreground);
@@ -3666,7 +4249,7 @@ namespace DshComputerUse.Worker
         static readonly HashSet<string> ObsOps = new HashSet<string>
         {
             "ping", "echoargs", "screens", "cursor", "capture", "ocr", "ocrImage", "annotate",
-            "windows", "uia", "uiaFromPoint", "uiaFocused", "waitForIdle", "clipRead",
+            "windows", "windowBinding", "uia", "uiaFromPoint", "uiaFocused", "waitForIdle", "clipRead",
             "selftest", "indicator", "waitStable", "waitChange", "focus", "frameSig", "probe"
         };
 
@@ -3745,6 +4328,9 @@ namespace DshComputerUse.Worker
         static volatile bool _operationLive, _operationDispatched;
         static bool _operationActing;
         static string _lastAnnouncedSeries;
+        // A selection notice covers only another selection. It never buys
+        // a shorter notice or a grace exemption for a subsequent input.
+        static bool _selectionOnlyNotice;
         // CONTINUOUS-OPERATION GRACE (human rule 2026-11-07): after one purple countdown the human
         // has been told to keep hands off. While operations keep arriving inside this sliding
         // window, the "do not intervene" state is CONTINUOUS, so no further countdown of any
@@ -3768,6 +4354,7 @@ namespace DshComputerUse.Worker
         { _noReannounceUntil = 0; }
         static long _announcedHumanRevision, _announcedInputEpoch, _preparedInputEpoch;
         static volatile int _activeRequestId, _lastCompletedRequestId;
+        static volatile bool _boundMutation;
         // The seam is internal to the compiled program; no tool can replace it.
         internal static Func<INPUT[], uint> InputSender = delegate(INPUT[] inputs) {
             return Native.SendInput((uint)inputs.Length, inputs, InputCbSize);
@@ -3861,7 +4448,12 @@ namespace DshComputerUse.Worker
         }
         static void MarkMutation()
         {
-            Panic.Check("actuation"); BeginActuation(); CheckHumanInput(); _operationDispatched = true;
+            if (IsolatedTest.Enabled) ForegroundGuard.Check();
+            Panic.Check("actuation"); BeginActuation(); CheckHumanInput();
+            // The preparation notice can straddle the 60-second expiry.
+            // Revalidate on the actual dispatch thread, including the UIA MTA.
+            if (_boundMutation) BoundWindow.Check();
+            _operationDispatched = true;
             // Every dispatched mutation slides the grace window: a continuous sequence therefore
             // stays exempt indefinitely, while a real pause lets the window lapse.
             ExtendReannounceGrace();
@@ -3909,28 +4501,44 @@ namespace DshComputerUse.Worker
                 Thread.Sleep(Math.Min(remaining, 20));
             }
         }
+        static bool IsSelectionNotice(string op, Dictionary<string, object> args)
+        {
+            object flag;
+            return op == "cuaPrepare" && args != null && (!ForegroundGuard.Enabled || IsolatedTest.Enabled || BoundWindow.Enabled) &&
+                args.TryGetValue("__cycle", out flag) && Object.Equals(flag, true) &&
+                args.TryGetValue("selectionNotice", out flag) && Object.Equals(flag, true) &&
+                args.TryGetValue("selection", out flag) && Object.Equals(flag, true) &&
+                args.TryGetValue("activation", out flag) && Object.Equals(flag, true);
+        }
+        static bool IsRunningSelectionNotice(string op, Dictionary<string, object> args)
+        {
+            object value;
+            return BoundWindow.Enabled && ForegroundGuard.Enabled && IsSelectionNotice(op, args) &&
+                args.TryGetValue("selectionRunning", out value) && Object.Equals(value, true) &&
+                args.TryGetValue("selectionMethod", out value) && Object.Equals(value, "getApp") &&
+                IsolatedTest.Fields(args, "selection", "activation", "selectionNotice", "selectionRunning", "selectionMethod");
+        }
         static void PrepareActuation(string op, Dictionary<string, object> request)
         {
             object raw;
             var args = request.TryGetValue("args", out raw) ? raw as Dictionary<string, object> : null;
             string series = args == null ? "" : GetS(args, "__inputSeries", "");
-            if (!string.IsNullOrEmpty(series) && series == _lastAnnouncedSeries &&
-                _announcedHumanRevision == Panic.HumanRevision)
+            bool selection = IsSelectionNotice(op, args);
+            bool sameSeries = !string.IsNullOrEmpty(series) && series == _lastAnnouncedSeries &&
+                _announcedHumanRevision == Panic.HumanRevision;
+            if (sameSeries || InReannounceGrace())
             {
                 RequireUnchangedInput();
-                _preparedInputEpoch = _announcedInputEpoch; return;
-            }
-            // Inside the sliding grace the sequence is still in progress: no countdown of any
-            // duration, but a desktop change still refuses (the human may have taken over).
-            if (InReannounceGrace())
-            {
-                RequireUnchangedInput();
-                _preparedInputEpoch = _announcedInputEpoch; return;
+                if (!_selectionOnlyNotice || selection) {
+                    _preparedInputEpoch = _announcedInputEpoch; return;
+                }
             }
             Panic.Check(op); CheckHumanInput();
             long inputEpoch = Panic.InputEpoch;
             IntPtr foreground = PreparationForeground();
-            Glow.Prepare(true);
+            if (selection && IsRunningSelectionNotice(op, args)) Glow.PrepareRunningSelection();
+            else if (selection) Glow.PrepareSelection();
+            else Glow.Prepare(true);
             try
             {
                 var startup = Stopwatch.StartNew();
@@ -3938,7 +4546,7 @@ namespace DshComputerUse.Worker
                 {
                     Panic.Check(op); CheckHumanInput();
                     if (startup.ElapsedMilliseconds >= 5000) throw PreparationUnavailable("first-frame");
-                    Thread.Sleep(10);
+                    Glow.WaitForPreparationFrame(10);
                 }
                 var timer = Stopwatch.StartNew();
                 while (timer.ElapsedMilliseconds < Glow.PreparationMs || !Glow.PreparationComplete)
@@ -3946,10 +4554,11 @@ namespace DshComputerUse.Worker
                     Panic.Check(op); CheckHumanInput();
                     if (timer.ElapsedMilliseconds >= 5000) throw PreparationUnavailable("countdown-frame");
                     int remaining = Glow.PreparationMs - (int)timer.ElapsedMilliseconds;
-                    Thread.Sleep(remaining > 0 ? Math.Min(25, remaining) : 10);
+                    Glow.WaitForPreparationFrame(remaining > 0 ? Math.Min(25, remaining) : 10);
                 }
                 WaitForQuietInput(op == "cuaPrepare" && args != null && GetB(args, "activation", false)
                     ? "activate" : op, inputEpoch, foreground);
+                _selectionOnlyNotice = selection;
                 _lastAnnouncedSeries = series; _announcedHumanRevision = Panic.HumanRevision;
                 _announcedInputEpoch = _preparedInputEpoch = inputEpoch;
                 ExtendReannounceGrace();
@@ -4173,9 +4782,17 @@ namespace DshComputerUse.Worker
             SendMouse(Native.MOUSEEVENTF_MOVE | Native.MOUSEEVENTF_ABSOLUTE | Native.MOUSEEVENTF_VIRTUALDESK, fx, fy, 0);
         }
 
-        [STAThread]
-        static int Main(string[] args)
+        internal static int StartWorker(string[] args)
         {
+            if (BoundWindow.Enabled && !ForegroundGuard.Enabled) return 2;
+            if (IsolatedTest.Enabled) {
+                if (args.Length != 0) return 2;
+                // Bind the only system input transport to a permanent refusal for
+                // this worker, including any later cleanup or newly added input path.
+                InputSender = delegate(INPUT[] inputs) {
+                    throw NotDispatched("BACKGROUND_SCOPE", "System input is forbidden in private desktop tests.");
+                };
+            }
             // The cursor guardian owns only the temporary visual-hide lease. It
             // must never install input hooks, open a control cycle or emit worker
             // protocol messages into the parent's inherited output stream.
@@ -4196,6 +4813,7 @@ namespace DshComputerUse.Worker
                 else _dpiNote = "UNAWARE(CRITICAL: coordinates will be silently scaled)";
             }
             catch { _dpiNote = "UNAWARE(CRITICAL: SetProcessDpiAwarenessContext threw)"; }
+            if (IsolatedTest.Enabled && !IsolatedTest.Initialize()) return 2;
             Panic.Init();   // install the human's emergency brake before doing anything else
             // The brake reports itself the moment it changes: an unsolicited NDJSON event on
             // stdout (no `id`, so it can never be confused with a reply). This is what makes
@@ -4368,6 +4986,15 @@ namespace DshComputerUse.Worker
             string op = GetS(request, "op", "");
             object rawArgs;
             var args = request.TryGetValue("args", out rawArgs) ? rawArgs as Dictionary<string, object> : null;
+            if (!BoundWindow.Allowed(op, args)) {
+                if (IsolatedTest.DualRead) IsolatedTest.Invalidate();
+                throw NotDispatched("BACKGROUND_SCOPE", "Invalid window binding request.");
+            }
+            bool isolated = IsolatedTest.Enabled && op != "ping" && op != "abort" && op != "calm" && op != "panic" && op != "exit";
+            if (isolated && !IsolatedTest.Allowed(op, args)) {
+                if (IsolatedTest.DualRead) IsolatedTest.Invalidate();
+                throw NotDispatched("BACKGROUND_SCOPE", "Operation outside private desktop test scope.");
+            }
             bool input = ActOps.Contains(op) || op == "shiftClick" || op == "selftest" ||
                 (op == "focus" && args != null && GetB(args, "refocus", false));
             bool dryInput = input && args != null && GetB(args, "dryRun", false);
@@ -4384,6 +5011,7 @@ namespace DshComputerUse.Worker
             _operationHumanRevision = Panic.HumanRevision;
             _operationCancelGeneration = Interlocked.Read(ref _cancelGeneration);
             _operationDispatched = false; _operationLive = input;
+            _boundMutation = BoundWindow.Enabled && op == "uiaAct";
             bool scopedCycle = false;
             try
             {
@@ -4391,8 +5019,19 @@ namespace DshComputerUse.Worker
                     throw InputInterrupted("INPUT_CANCELLED", "cancelled before dispatch.");
                 if (input) CheckHumanInput();
                 string pauseId = Panic.TemporaryPauseId;
-                Dictionary<string, object> result = HandleCore(line, input, dryInput, ref scopedCycle);
+                if (isolated) IsolatedTest.Check();
+                Dictionary<string, object> result;
+                try { result = HandleCore(line, input, dryInput, ref scopedCycle); }
+                catch {
+                    if (BoundWindow.Applies(op)) BoundWindow.Reset();
+                    throw;
+                }
+                finally { if (isolated) IsolatedTest.Check(); }
                 if (ForegroundGuard.Applies(op, args)) ForegroundGuard.Check();
+                if (BoundWindow.Applies(op))
+                    BoundWindow.Confirm(op, args, GetB(result, "ok", false) ? (Dictionary<string,object>)result["data"] : null);
+                if (isolated && op == "uia" && GetB(result, "ok", false))
+                    ((Dictionary<string,object>)result["data"])["foreground"] = IsolatedTest.Evidence;
                 if (input) CheckHumanInput();
                 if (!string.IsNullOrEmpty(pauseId) && GetB(result, "ok", false) &&
                     (op == "windows" || op == "uia" || op == "uiaFromPoint" || op == "uiaFocused" || op == "capture"))
@@ -4401,6 +5040,7 @@ namespace DshComputerUse.Worker
             }
             finally
             {
+                _boundMutation = false;
                 if (input)
                 {
                     try { ReleaseOwnedInputs(); }
@@ -4455,6 +5095,7 @@ namespace DshComputerUse.Worker
             if (ForegroundGuard.Applies(op, a)) {
                 Panic.RequireControlHooks();
                 ForegroundGuard.Check();
+                if (BoundWindow.Enabled && op != "windowBinding") BoundWindow.Check(a);
             }
 
                 if (input && !dryInput)
@@ -4574,6 +5215,7 @@ namespace DshComputerUse.Worker
                 case "windows": return Ok(Windows(a));
                 case "activate": FailsafeCheck(a); return Ok(Activate(a));
                 case "windowOp": FailsafeCheck(a); return Ok(WindowOp(a));
+                case "windowBinding": return Ok(BoundWindow.Observe(a));
                 case "uia": return Ok(Uia(a));
                 case "uiaFromPoint": return Ok(UiaFromPoint(a));
                 // The general ground-truth question, available as its own op:
@@ -4630,7 +5272,15 @@ namespace DshComputerUse.Worker
                             "ownedInputCount", Program.OwnedInputCount, "desktopOwned", Program.DesktopOwned, "cooperation", Panic.CooperationState()));
                     return Ok(Dict("released", true, "indicator", "off", "hard", true,
                         "ownedInputCount", Program.OwnedInputCount, "desktopOwned", Program.DesktopOwned));
-                case "focus": return Ok(FocusReport(a, GetB(a, "refocus", false)));
+                case "focus":
+                    if (IsolatedTest.Enabled) {
+                        IntPtr actual = Native.GetForegroundWindow();
+                        if (actual != IntPtr.Zero) IsolatedTest.Invalidate();
+                        IsolatedTest.Check();
+                        return Ok(Dict("hwnd", actual.ToInt64(), "expected", IsolatedTest.Window.ToInt64(),
+                            "match", actual == IsolatedTest.Window, "foreground", IsolatedTest.Evidence));
+                    }
+                    return Ok(FocusReport(a, GetB(a, "refocus", false)));
                 case "frameSig": return Ok(FrameSigOp(a));
                 // `source=agent` (not "unknown"): this op exists ONLY for the agent's own `stop`, and a
                 // record that cannot name its own witness is the thing this whole change set is
@@ -7723,7 +8373,7 @@ namespace DshComputerUse.Worker
         /// This is the ONLY relationship that makes a covered click legitimate: the target app's
         /// own embedded renderer (e.g. WeChatAppEx under Weixin.exe). An unrelated window that
         /// happens to be on top must never receive the input.
-        public static bool ProcessDescendsFrom(int child, int ancestor)
+        public static bool ProcessDescendsFrom(int child, int ancestor, bool directOnly = false)
         {
             if (child <= 0 || ancestor <= 0) return false;
             if (child == ancestor) return true;
@@ -7745,6 +8395,7 @@ namespace DshComputerUse.Worker
                     } while (Native.Process32NextW(snapshot, ref entry));
                     if (parent <= 0) return false;
                     if (parent == ancestor) return true;
+                    if (directOnly) return false;
                     pid = parent;
                 }
                 return false;
@@ -9007,6 +9658,11 @@ namespace DshComputerUse.Worker
             try { d["automationId"] = budget.Read(delegate { return e.Current.AutomationId; }); } catch (UiBudgetStop) { throw; } catch (ElementNotAvailableException) { throw; } catch { budget.Mark("provider-error"); }
             try { d["className"] = budget.Read(delegate { return e.Current.ClassName; }); } catch (UiBudgetStop) { throw; } catch (ElementNotAvailableException) { throw; } catch { budget.Mark("provider-error"); }
             try { d["runtimeId"] = String.Join(".", budget.Read(delegate { return e.GetRuntimeId(); })); d["pid"] = budget.Read(delegate { return e.Current.ProcessId; }); } catch (UiBudgetStop) { throw; } catch (ElementNotAvailableException) { throw; } catch { budget.Mark("provider-error"); }
+            if (ForegroundGuard.Enabled && role == "RadioButton") {
+                try { d["isSelected"] = ReadRadio(e, budget); }
+                catch (UiBudgetStop) { throw; } catch (ElementNotAvailableException) { throw; }
+                catch { } // Unavailable is never interpreted as unchecked.
+            }
             bool? password = null;
             try { password = budget.Read(delegate { return UiPassword(e); }); }
             catch (UiBudgetStop) { throw; } catch (ElementNotAvailableException) { throw; } catch { budget.Mark("provider-error"); }
@@ -9085,18 +9741,30 @@ namespace DshComputerUse.Worker
         // A Chromium center point can hit an unrelated window or a single
         // cell. Resolve one on-screen Document under the requested window.
         // No general tree, actions, edit values, ids or targets cross this API.
+        internal static int DocumentNodeLimit(Dictionary<string, object> a)
+        {
+            // Only omission selects the legacy budget. Never coerce a malformed
+            // explicit limit into a wider scan via GetI or Convert.ToInt32.
+            object value;
+            if (!a.TryGetValue("maxNodes", out value)) return 500;
+            if (!(value is int) || (int)value < 10 || (int)value > 300)
+                throw new Exception("INVALID_ARGUMENT: document maxNodes must be an integer from 10 to 300");
+            return (int)value;
+        }
         static Dictionary<string, object> CoveredDocument(Dictionary<string, object> a)
         {
-            return ReadDocument(a, new UiReadBudget(3500, UiClockMs), null);
+            int maxNodes = DocumentNodeLimit(a);
+            return ReadDocument(a, new UiReadBudget(3500, UiClockMs), null, maxNodes);
         }
-        static Dictionary<string, object> ReadDocument(Dictionary<string, object> a, UiReadBudget budget, string previousWitness)
+        static Dictionary<string, object> ReadDocument(Dictionary<string, object> a, UiReadBudget budget, string previousWitness, int maxNodes)
         {
             ForegroundGuard.Check();
+            bool approved = BoundWindow.Enabled && GetB(a, "documentText", false);
             IntPtr h = new IntPtr(GetI(a, "hwnd", 0));
             uint pid = PidOf(h);
             RECT rect;
             if (!ForegroundGuard.Enabled || h == IntPtr.Zero || pid == 0 || pid != GetI(a, "expectPid", 0) ||
-                h != TopLevel(h) || ClassOf(h) != "Chrome_WidgetWin_1" || h == Native.GetForegroundWindow() ||
+                h != TopLevel(h) || ClassOf(h) != "Chrome_WidgetWin_1" || (!approved && h == Native.GetForegroundWindow()) ||
                 !Native.IsWindowVisible(h) || Native.IsIconic(h) || !Native.GetWindowRect(h, out rect))
                 throw StaleUiSnapshot();
             string witness = UiWindowWitness(h);
@@ -9116,7 +9784,9 @@ namespace DshComputerUse.Worker
             Func<AutomationElement, bool> safe = e => e.Cached.ProcessId == pid &&
                 !e.Cached.IsPassword && (e.Cached.ControlType != ControlType.Edit ||
                  Object.Equals(e.GetCachedPropertyValue(AutomationElement.IsPasswordProperty, true), false));
-            var documents = UiWalkBounded(root, 18, Math.Min(500, budget.Scanned + 260), 3, budget,
+            // UiWalkBounded compares cumulative Scanned against absolute ceilings.
+            // Keep the independent discovery cap within the same overall limit.
+            var documents = UiWalkBounded(root, 18, Math.Min(maxNodes, budget.Scanned + 260), 3, budget,
                 delegate(AutomationElement e) {
                     return e != root && safe(e) && e.Cached.ControlType == ControlType.Document &&
                         !e.Cached.IsOffscreen && e.Cached.BoundingRectangle.Contains(
@@ -9137,22 +9807,55 @@ namespace DshComputerUse.Worker
                         documents = titled;
                 }
             }
-            if (documents.Count != 1 || budget.Truncated)
+            if (documents.Count != 1 || budget.Truncated || budget.HasUnreadableElements)
                 throw new Exception("BACKGROUND_UNAVAILABLE: expected one complete document");
             var doc = documents[0];
             string observedName = docName(doc);
             var labels = new List<object>();
+            // Only after the document has been uniquely identified. One cached
+            // element at a time; no unbounded provider-side subtree collection.
+            if (approved) {
+                cache.Add(AutomationElement.NameProperty);
+                // Cache only the capability flag. Value is still fetched live
+                // after the PID, password, visibility and bounds checks.
+                cache.Add(AutomationElement.IsValuePatternAvailableProperty);
+            }
+            int chars = 0;
             // Some editors expose the entire editor as a Text container with
             // a static multiline child. Limit the result to that pane when
             // its bounds contain the window center.
             var panes = new List<System.Windows.Rect>();
-            UiWalkBounded(doc, 36, 500, 80, budget,
+            UiWalkBounded(doc, 36, maxNodes, approved ? 300 : 80, budget,
                 delegate(AutomationElement e) {
-                    if (!safe(e) || e.Cached.ControlType != ControlType.Text || e.Cached.IsOffscreen ||
+                    var type = e.Cached.ControlType;
+                    if (!safe(e) || (type != ControlType.Text && !(approved && (type == ControlType.DataItem ||
+                        type == ControlType.Edit || type == ControlType.HeaderItem))) || e.Cached.IsOffscreen ||
                         !Object.Equals(e.GetCachedPropertyValue(AutomationElement.IsPasswordProperty, true), false) ||
                         !Object.Equals(e.GetCachedPropertyValue(AutomationElement.IsOffscreenProperty, true), false)) return false;
                     var bounds = e.Cached.BoundingRectangle;
                     if (bounds.IsEmpty || !doc.Cached.BoundingRectangle.Contains(bounds.X + bounds.Width/2, bounds.Y + bounds.Height/2)) return false;
+                    if (approved) {
+                        string label = e.Cached.Name ?? "";
+                        string value = null;
+                        // Suppress UIA defaults: an unavailable property is
+                        // NotSupported, not evidence that the pattern is absent.
+                        if ((type == ControlType.Edit || type == ControlType.Text) &&
+                            !Object.Equals(e.GetCachedPropertyValue(AutomationElement.IsValuePatternAvailableProperty, true), false)) {
+                            object pattern = null;
+                            if (budget.Read(delegate { return e.TryGetCurrentPattern(ValuePattern.Pattern, out pattern); }))
+                                value = budget.Read(delegate { return ((ValuePattern)pattern).Current.Value; });
+                        }
+                        if (String.IsNullOrWhiteSpace(label) && String.IsNullOrWhiteSpace(value)) return false;
+                        chars += label.Length + (value == null ? 0 : value.Length);
+                        if (chars > 32768 || label.Length > 8192 || (value != null && value.Length > 8192)) {
+                            budget.Mark("text-limit"); throw new UiBudgetStop();
+                        }
+                        var entry = Dict("pid", pid, "role", type.ProgrammaticName.Replace("ControlType.", ""),
+                            "isPassword", false, "isOffscreen", false, "name", label);
+                        if (!String.IsNullOrWhiteSpace(value)) entry["value"] = value;
+                        labels.Add(entry);
+                        return true;
+                    }
                     if (bounds.Contains(rect.Left+(rect.Right-rect.Left)/2,rect.Top+(rect.Bottom-rect.Top)/2) &&
                         bounds.Width > (rect.Right-rect.Left)/2 && bounds.Height > (rect.Bottom-rect.Top)/2)
                         panes.Add(bounds);
@@ -9170,9 +9873,10 @@ namespace DshComputerUse.Worker
                 var pos=(Dictionary<string,object>)row["rect"];
                 return !panes[0].Contains(GetI(pos,"x",0)+GetI(pos,"width",0)/2,GetI(pos,"y",0)+GetI(pos,"height",0)/2);
             });
-            if (budget.Truncated) throw new Exception("BACKGROUND_UNAVAILABLE: incomplete document traversal");
+            if (budget.Truncated || budget.HasUnreadableElements) throw new Exception("BACKGROUND_UNAVAILABLE: incomplete document traversal" +
+                (approved ? " " + Json.Serialize(budget.Report(maxNodes,36)) : ""));
             if (panes.Count > 1) throw new Exception("BACKGROUND_UNAVAILABLE: ambiguous central pane");
-            if (observedName != docName(doc) || witness != UiWindowWitness(h) || h == Native.GetForegroundWindow() ||
+            if (observedName != docName(doc) || witness != UiWindowWitness(h) || (!approved && h == Native.GetForegroundWindow()) ||
                 Native.IsIconic(h) || !Native.IsWindowVisible(h) || doc.Current.ProcessId != pid || doc.Current.IsOffscreen ||
                 doc.Current.BoundingRectangle != doc.Cached.BoundingRectangle)
                 throw new Exception("BACKGROUND_UNAVAILABLE: document identity or geometry changed");
@@ -9180,16 +9884,24 @@ namespace DshComputerUse.Worker
             // One refresh only, in the same verified window, with the same
             // cumulative node/time limits. Never merge two provider snapshots.
             if (labels.Count == 0) {
-                if (previousWitness == null && panes.Count == 0 && budget.Scanned < 480 && budget.ElapsedMs + 180 < budget.BudgetMs) {
+                if (!approved && previousWitness == null && panes.Count == 0 && budget.Scanned + 20 < maxNodes && budget.ElapsedMs + 180 < budget.BudgetMs) {
                     Thread.Sleep(150);
-                    return ReadDocument(a, budget, witness);
+                    return ReadDocument(a, budget, witness, maxNodes);
                 }
                 throw new Exception("BACKGROUND_UNAVAILABLE: no eligible labels in document");
             }
+            if (approved) return Dict("flat", labels, "hwnd", h.ToInt64(), "pid", pid, "documentOnly", true,
+                "count", labels.Count, "scanned", budget.Scanned, "budget", budget.Report(maxNodes, 36),
+                "truncated", false, "hasUnreadableElements", false);
             return Dict("flat", labels, "hwnd", h.ToInt64(), "pid", pid, "documentOnly", true, "truncated", false, "hasUnreadableElements", false);
         }
         static Dictionary<string, object> Uia(Dictionary<string, object> a)
         {
+            if (GetB(a, "documentText", false)) {
+                if (!BoundWindow.Enabled || !IsolatedTest.ControlShape("uia", a)) throw StaleUiSnapshot();
+                BoundWindow.Check(a);
+                return ReadDocument(a, NewUiBudget(a), null, 1200);
+            }
             if (GetB(a, "coveredDocument", false)) return CoveredDocument(a);
             if (GetB(a, "focused", false)) return FocusedText(new IntPtr(GetI(a, "hwnd", 0)));
             IntPtr root = FindHwnd(a);
@@ -9276,6 +9988,7 @@ namespace DshComputerUse.Worker
         sealed class ObservedUiTarget
         {
             public string Token, Key, Witness, RuntimeId, Evidence, AutoId, Name, Role;
+            public bool? RadioSelected;
             public IntPtr Hwnd;
             public AutomationElement Element;
             public long At;
@@ -9283,12 +9996,34 @@ namespace DshComputerUse.Worker
         static readonly Dictionary<string, ObservedUiTarget> UiTargets = new Dictionary<string, ObservedUiTarget>();
         static readonly Dictionary<string, string> UiTargetKeys = new Dictionary<string, string>();
         static readonly Queue<string> UiTargetOrder = new Queue<string>();
+        // Each bound-window witness opens a fresh handle. Never reuse a PID
+        // lookup between the preflight, action and independent readback.
+        static long BoundStartTicks(uint pid)
+        {
+            const uint SYNCHRONIZE = 0x00100000, WAIT_TIMEOUT = 258;
+            IntPtr process = Native.OpenProcess(Native.PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, false, pid);
+            if (process != IntPtr.Zero)
+            {
+                try
+                {
+                    long created, exited, kernel, user;
+                    if (Native.GetProcessTimes(process, out created, out exited, out kernel, out user) &&
+                        created > 0 && Native.WaitForSingleObject(process, 0) == WAIT_TIMEOUT)
+                        return DateTime.FromFileTimeUtc(created).Ticks;
+                }
+                finally { Native.CloseHandle(process); }
+            }
+            throw new Exception("TARGET_STALE: cannot confirm live window owner; no action sent");
+        }
+
         static string UiWindowWitness(IntPtr hwnd)
         {
             RECT rect;
             if (!Native.IsWindow(hwnd) || !Native.GetWindowRect(hwnd, out rect)) throw new Exception("TARGET_STALE: window disappeared; no action sent");
             uint pid = PidOf(hwnd);
-            long started = Process.GetProcessById((int)pid).StartTime.ToUniversalTime().Ticks;
+            long started;
+            if (BoundWindow.Enabled) started = BoundStartTicks(pid);
+            else using (var owner = Process.GetProcessById((int)pid)) started = owner.StartTime.ToUniversalTime().Ticks;
             return Json.Serialize(new object[] { hwnd.ToInt64(), pid, started, WinTitleOf(hwnd), ClassOf(hwnd), rect.Left, rect.Top, rect.Right, rect.Bottom });
         }
         static string UiText(string text) { return (text ?? "").Normalize(NormalizationForm.FormKC).Trim(); }
@@ -9338,14 +10073,16 @@ namespace DshComputerUse.Worker
             string evidence = UiTargetEvidence(element, root, cache, item, budget);
             string autoId = GetS(item, "automationId", "");
             string key = Json.Serialize(new object[] { witness, runtimeId, evidence, autoId });
+            object selected;
+            bool? radioSelected = item.TryGetValue("isSelected", out selected) ? selected as bool? : null;
             string existing; ObservedUiTarget old;
             if (UiTargetKeys.TryGetValue(key, out existing) && UiTargets.TryGetValue(existing, out old)) {
-                old.Element = element; old.At = NowMs(); return existing;
+                old.Element = element; old.RadioSelected = radioSelected; old.At = NowMs(); return existing;
             }
             string token = "T" + Guid.NewGuid().ToString("N");
             var target = new ObservedUiTarget { Token = token, Key = key, Hwnd = hwnd, Witness = witness, RuntimeId = runtimeId,
                 Evidence = evidence, AutoId = autoId, Name = UiReadMaybe(budget, delegate { return element.Current.Name; }),
-                Role = GetS(item, "role", ""), Element = element, At = NowMs() };
+                Role = GetS(item, "role", ""), RadioSelected = radioSelected, Element = element, At = NowMs() };
             UiTargets[token] = target; UiTargetKeys[key] = token; UiTargetOrder.Enqueue(token);
             while (UiTargets.Count > 512) {
                 string expired = UiTargetOrder.Dequeue(); ObservedUiTarget entry;
@@ -9554,6 +10291,13 @@ namespace DshComputerUse.Worker
         }
         [ComImport, Guid("FB377FBE-8EA6-46D5-9C73-6499642D3059"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         interface IQuietInvoke { void Invoke(); }
+        [ComImport, Guid("A8EFA66A-0FDA-421A-9194-38021F3578EA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IQuietSelectionItem
+        {
+            void Select();
+            void _VtblGap1_2();
+            int CurrentIsSelected { get; }
+        }
         [ComImport, Guid("A94CD8B1-0844-4CD6-9D2D-640537AB39E9"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         interface IQuietValue
         {
@@ -9569,6 +10313,65 @@ namespace DshComputerUse.Worker
         static extern IntPtr ControlMessage(IntPtr control, uint message, UIntPtr wParam, IntPtr lParam, uint flags, uint ms, out UIntPtr result);
         [DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW", ExactSpelling = true, CharSet = CharSet.Unicode)]
         static extern IntPtr ControlText(IntPtr control, uint message, UIntPtr wParam, string text, uint flags, uint ms, out UIntPtr result);
+
+        // .NET Framework owner-drawn RadioButton exposes its managed Checked
+        // state through MSAA. Its default action calls RadioButton.PerformClick
+        // directly. BM_SETCHECK changes only native state, and BN_CLICKED is
+        // ignored. Never send input messages or try a second provider on error.
+        // IAccessible starts with IDispatch's four additional slots.
+        [ComImport, Guid("618736E0-3C3D-11CF-810C-00AA00389B71"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IRadioAccessible
+        {
+            void _VtblGap1_10();
+            [return: MarshalAs(UnmanagedType.Struct)] object Role([MarshalAs(UnmanagedType.Struct)] object child);
+            [return: MarshalAs(UnmanagedType.Struct)] object State([MarshalAs(UnmanagedType.Struct)] object child);
+            void _VtblGap2_10();
+            void DoDefaultAction([MarshalAs(UnmanagedType.Struct)] object child);
+        }
+        [DllImport("oleacc.dll")]
+        static extern int AccessibleObjectFromWindow(IntPtr hwnd, uint objectId, ref Guid iid,
+            [MarshalAs(UnmanagedType.Interface)] out IRadioAccessible accessible);
+        [DllImport("oleacc.dll")]
+        static extern int WindowFromAccessibleObject([MarshalAs(UnmanagedType.Interface)] IRadioAccessible accessible, out IntPtr hwnd);
+
+        static bool FormsRadio(IntPtr control)
+        {
+            return control != IntPtr.Zero && ClassOf(control).StartsWith("WindowsForms10.BUTTON.", StringComparison.OrdinalIgnoreCase) &&
+                (Native.GetWindowLong(control, -16) & 15) == 11; // BS_OWNERDRAW
+        }
+        static IRadioAccessible RadioObject(IntPtr control)
+        {
+            Guid iid = typeof(IRadioAccessible).GUID;
+            IRadioAccessible item;
+            IntPtr owner;
+            if (!FormsRadio(control) || AccessibleObjectFromWindow(control, 0xfffffffc, ref iid, out item) != 0 ||
+                item == null || WindowFromAccessibleObject(item, out owner) != 0 || owner != control)
+                throw new InvalidOperationException();
+            return item;
+        }
+        static bool CheckedRadio(IRadioAccessible item)
+        {
+            // CHILDID_SELF, ROLE_SYSTEM_RADIOBUTTON, STATE_SYSTEM_CHECKED.
+            object role = item.Role(0), state = item.State(0);
+            if (!(role is int) || (int)role != 0x2d || !(state is int) ||
+                ((int)state & 0x18061) != 0) throw new InvalidOperationException();
+            return ((int)state & 0x10) != 0;
+        }
+        static bool ReadRadio(AutomationElement element, UiReadBudget budget)
+        {
+            IntPtr control = new IntPtr(UiReadMaybe(budget, delegate { return element.Current.NativeWindowHandle; }));
+            if (FormsRadio(control)) {
+                if (PidOf(control) != UiReadMaybe(budget, delegate { return element.Current.ProcessId; }))
+                    throw new InvalidOperationException();
+                var item = UiReadMaybe(budget, delegate { return RadioObject(control); });
+                return UiReadMaybe(budget, delegate { return CheckedRadio(item); });
+            }
+            object selected = UiReadMaybe(budget, delegate {
+                return element.GetCurrentPropertyValue(SelectionItemPattern.IsSelectedProperty, true);
+            });
+            if (!(selected is bool)) throw new InvalidOperationException();
+            return (bool)selected;
+        }
 
         // Same opt-in background operations as build/windows-foreground. The normal
         // desktop lease, host guard, interruption checks and UIA scope remain in force.
@@ -9597,6 +10400,11 @@ namespace DshComputerUse.Worker
             internal void CheckFocus()
             {
                 ForegroundGuard.Check();
+                if (BoundWindow.Enabled) BoundWindow.Check();
+                if (IsolatedTest.Enabled) {
+                    if (window != IsolatedTest.Window || pid != IsolatedTest.Pid || foreground != IntPtr.Zero) throw Refuse();
+                    return;
+                }
                 if (window == IntPtr.Zero || foreground == IntPtr.Zero || foregroundPid == 0 ||
                     foreground == window || !Native.IsWindow(foreground) ||
                     PidOf(foreground) != foregroundPid || Native.GetForegroundWindow() != foreground ||
@@ -9787,6 +10595,75 @@ namespace DshComputerUse.Worker
                 return edit ? "UIA.NoAutoFocus.SetValue" : "UIA.NoAutoFocus.Invoke";
             }
 
+            string QuietRadio(int[] id, IntPtr control, bool wasSelected)
+            {
+                CheckWindow();
+                BindRoot(window, pid, witness);
+                var condition = client.CreatePropertyCondition(AutomationElement.RuntimeIdProperty.Id, id);
+                if (condition == null) throw Refuse();
+                var match = root.FindFirst((int)TreeScope.Descendants, condition);
+                if (match == null || !id.SequenceEqual(match.GetRuntimeId())) throw Refuse();
+                var item = match.GetCurrentPattern(SelectionItemPattern.Pattern.Id) as IQuietSelectionItem;
+                if (item == null) throw Refuse();
+                bool selected = item.CurrentIsSelected != 0;
+                if (client.AutoSetFocus != 0 || root.CurrentProcessId != pid || root.CurrentNativeWindowHandle != window ||
+                    match.CurrentProcessId != pid || match.CurrentControlType != ControlType.RadioButton.Id ||
+                    match.CurrentNativeWindowHandle != control || match.CurrentIsEnabled == 0 ||
+                    !id.SequenceEqual(match.GetRuntimeId()) || (wasSelected && !selected)) throw Refuse();
+                CheckWindow();
+                if (selected) return "AlreadySelected";
+                MarkMutation();
+                item.Select();
+                return "UIA.NoAutoFocus.SelectionItem.Select";
+            }
+
+            internal string SelectRadio(AutomationElement found, ObservedUiTarget observed)
+            {
+                CheckWindow();
+                int[] id = found.GetRuntimeId();
+                if (observed == null || observed.Hwnd != window || observed.Witness != witness ||
+                    observed.Role != "RadioButton" || !observed.RadioSelected.HasValue ||
+                    id == null || id.Length == 0 || String.Join(".", id) != observed.RuntimeId ||
+                    found.Current.ProcessId != pid || found.Current.ControlType != ControlType.RadioButton ||
+                    !found.Current.IsEnabled) throw Refuse();
+                bool wasSelected = observed.RadioSelected.Value;
+                IntPtr control = new IntPtr(found.Current.NativeWindowHandle);
+                if (control != IntPtr.Zero) VerifyChild(control, Native.GetParent(control), ClassOf(control));
+                if (IsolatedTest.Enabled && (control == IntPtr.Zero || !FormsRadio(control) || Native.GetParent(control) != window))
+                    throw Refuse();
+                if (!FormsRadio(control))
+                    return Mta.Value.Run(delegate { return QuietRadio(id, control, wasSelected); });
+
+                IntPtr parent = Native.GetParent(control);
+                string name = ClassOf(control);
+                int childId = GetDlgCtrlID(control);
+                if (childId == 0 || childId == -1 || GetDlgItem(parent, childId) != control) throw Refuse();
+                var item = RadioObject(control);
+                bool selected = CheckedRadio(item);
+                if (wasSelected && !selected) throw Refuse();
+                if (found.Current.ProcessId != pid || found.Current.ControlType != ControlType.RadioButton ||
+                    !found.Current.IsEnabled || new IntPtr(found.Current.NativeWindowHandle) != control ||
+                    !id.SequenceEqual(found.GetRuntimeId()) || !FormsRadio(control) ||
+                    GetDlgCtrlID(control) != childId || GetDlgItem(parent, childId) != control) throw Refuse();
+                VerifyChild(control, parent, name);
+                CheckFocus();
+                if (selected) return "AlreadySelected";
+                MarkMutation();
+                item.DoDefaultAction(0);
+                return "WinForms.RadioButton.DefaultAction";
+            }
+
+            internal void ConfirmRadio(ObservedUiTarget observed)
+            {
+                CheckWindow();
+                string mode; int seen;
+                var current = ResolveUiTarget(observed, false, 6, 120, out mode, out seen);
+                if (current.Current.ProcessId != pid || current.Current.ControlType != ControlType.RadioButton ||
+                    !ReadRadio(current, null)) throw Uncertain();
+                CheckWindow();
+                observed.RadioSelected = true;
+            }
+
             internal string Submit(AutomationElement found, bool edit, string text)
             {
                 CheckWindow();
@@ -9803,6 +10680,9 @@ namespace DshComputerUse.Worker
                 IntPtr control = new IntPtr(found.Current.NativeWindowHandle);
                 string name = control == IntPtr.Zero ? "" : ClassOf(control);
                 if (!id.SequenceEqual(found.GetRuntimeId())) throw Refuse();
+                if (IsolatedTest.Enabled && (control == IntPtr.Zero || Native.GetParent(control) != window ||
+                    !name.StartsWith("WindowsForms10.", StringComparison.OrdinalIgnoreCase) ||
+                    !StandardClass(name, edit ? "EDIT" : "BUTTON"))) throw Refuse();
                 if (control != IntPtr.Zero && StandardClass(name, edit ? "EDIT" : "BUTTON"))
                     return NativeControl(control, name, edit, text);
                 return Mta.Value.Run(delegate { return QuietPattern(id, type, edit, text); });
@@ -9812,14 +10692,19 @@ namespace DshComputerUse.Worker
         static bool RequestBackgroundWrite(Dictionary<string, object> args, string action, bool hasTarget, IntPtr root)
         {
             object flag, value;
+            if (action == "select" && ForegroundGuard.Enabled &&
+                (!args.TryGetValue("backgroundOnly", out flag) || !(flag is bool) || !(bool)flag))
+                throw NotDispatched("BACKGROUND_SCOPE", "Strict selection requires backgroundOnly. No input sent.");
             if (!args.TryGetValue("backgroundOnly", out flag)) return false;
             if (!(flag is bool)) throw NotDispatched("INVALID_ARGUMENT", "backgroundOnly must be boolean.");
             if (!(bool)flag) return false;
-            if ((action != "setValue" && action != "invoke") || root == IntPtr.Zero ||
+            bool radio = action == "select" && ForegroundGuard.Applies("uiaAct", args) && hasTarget &&
+                !args.ContainsKey("value") && !args.ContainsKey("anchor") && !args.ContainsKey("selectionType");
+            if ((action != "setValue" && action != "invoke" && !radio) || root == IntPtr.Zero ||
                 GetB(args, "allowRebind", false) || !GetB(args, "requireUnique", true) || args.ContainsKey("index") ||
                 (!hasTarget && (GetI(args, "hwnd", 0) == 0 || String.IsNullOrEmpty(GetS(args, "automationId", null)))) ||
                 (action == "setValue" && (!args.TryGetValue("value", out value) || !(value is string))))
-                throw NotDispatched("BACKGROUND_SCOPE", "Background setValue/invoke requires an observed target or hwnd + unique exact id. No input sent.");
+                throw NotDispatched("BACKGROUND_SCOPE", "Use an observed radio button for strict select, or an observed control or hwnd + exact id for setValue/invoke. No input sent.");
             return true;
         }
 
@@ -9891,18 +10776,28 @@ namespace DshComputerUse.Worker
                 if (observed == null && found.Current.AutomationId != autoId)
                     throw NotDispatched("BACKGROUND_SCOPE", "An exact AutomationId is required. No input sent.");
                 try {
-                    string path = background.Submit(found, action == "setValue", GetS(a, "value", null));
+                    bool radio = action == "select";
+                    string path = radio ? background.SelectRadio(found, observed) :
+                        background.Submit(found, action == "setValue", GetS(a, "value", null));
                     EndActuationForReadback();
                     background.CheckFocus();
                     Thread.Sleep(Math.Max(0, Math.Min(GetI(a, "settleMs", 120), 2000)));
                     background.CheckFocus();
                     var receipt = Dict("action", action, "via", path, "scanned", seen,
-                        "actionHwnd", root.ToInt64(), "actionPid", foundPid, "backgroundOnly", true, "foreground", "background-sampled",
+                        "actionHwnd", root.ToInt64(), "actionPid", foundPid, "backgroundOnly", true,
+                        "foreground", IsolatedTest.Enabled ? IsolatedTest.Evidence : "background-sampled",
                         "note", "Submitted once. Verify the effect by reading the same window. Do not replay.");
+                    if (radio) {
+                        background.ConfirmRadio(observed);
+                        receipt["isSelected"] = true;
+                        receipt["changed"] = path != "AlreadySelected";
+                        receipt["note"] = path == "AlreadySelected" ? "Already selected. No input sent." :
+                            "Selected once and verified. Do not replay.";
+                    }
                     if (observed != null) receipt["resolution"] = Dict("target", token, "mode", resolution, "rebound", false);
                     return receipt;
                 } catch (Exception ex) {
-                    if (_operationDispatched && ex.Data["code"] == null)
+                    if (_operationDispatched && (ex.Data["code"] == null || (string)ex.Data["outcome"] == "not-dispatched"))
                         throw InputInterrupted("BACKGROUND_UNCONFIRMED", "Background action may have run. Read back only. Do not replay.");
                     if (!_operationDispatched && ex.Data["code"] == null)
                         throw NotDispatched("BACKGROUND_UNAVAILABLE", "The control could not be verified (" + ex.GetType().Name + "). Stop. No input sent.");

@@ -263,7 +263,7 @@ async function dispatchBehaviour (toolsSrc, tag) {
   // Keep this alternation in step with tools.js's own relative imports — a missing name
   // surfaces as "did not load" rather than as the real dispatch result (found 2026-11-07 when
   // computer_launch added ./launch.js).
-  fs.writeFileSync(file, toolsSrc.replace(/from '\.\/(batch|batch-receipt|artifacts|image-output|observations|feedback|compact-feedback|verification-region|continuation|launch)\.js'/g,
+  fs.writeFileSync(file, toolsSrc.replace(/from '\.\/(batch|batch-receipt|artifacts|image-output|observations|feedback|compact-feedback|verification-region|continuation|launch|visible-table)\.js'/g,
     (_, name) => `from ${JSON.stringify(pathToFileURL(path.join(LIBDIR, name + '.js')).href)}`))
   let mod
   try {
@@ -405,8 +405,10 @@ const TEXT_CHECKS = [
   ['dispatch: tools.js awaits the opener BEFORE `inner()` (i.e. before the worker op)',
     (s) => {
       const a = s[TOOLS].indexOf('await ensureCycle(exec)')
-      const i = s[TOOLS].indexOf('return inner(args, exec)')
-      return a >= 0 && i >= 0 && a < i
+      // Check both paths and prohibit any earlier direct dispatch.
+      const calls = [...s[TOOLS].matchAll(/\binner\s*\(\s*args\s*,\s*exec\s*(,\s*step\s*)?\)/g)]
+      return a >= 0 && calls.length === 2 && calls.every(m => a < m.index) &&
+        calls.filter(m => m[1]).length === 1
     }],
   ['dispatch: a VOIDED opening is refused, not dispatched (and a cancelled call never enters)',
     (s) => /if \(opened && opened\.voided\)/.test(s[TOOLS]) &&
@@ -500,6 +502,12 @@ try {
 
 // ---- every invariant must be able to fail --------------------------------------------------------
 const MUTATIONS = [
+  ['a direct UIA dispatch before the awaited opener', TOOLS,
+    'await ensureCycle(exec) } catch', 'inner(args, exec, step) || await ensureCycle(exec) } catch',
+    'dispatch: tools.js awaits the opener'],
+  ['the UIA branch lost its per-call step', TOOLS,
+    'inner(args, exec, step)', 'inner(args, exec)',
+    'dispatch: tools.js awaits the opener'],
   ['turn/start opens the cycle again (a resurrection path with no call behind it)', INDEX,
     '        if (session) gate.noteTurnStart(session)\n',
     '        if (session) { gate.noteTurnStart(session); cu.resume().catch(() => {}) }\n',

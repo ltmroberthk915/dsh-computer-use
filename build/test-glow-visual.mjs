@@ -97,7 +97,44 @@ const controlSource = (worker.slice(0, artStart) + '        /* VISUAL_PAINTING *
 assert.equal(createHash('sha256').update(controlSource).digest('hex'),
   // 2026-12-20: in-memory OCR, foreground history, scoped document reads and
   // background UIA writes changed control code. The 4.0.6 painter is unchanged.
-  '0b326670eff2719b5688a1e90e4dd3f14f8afc321a06054353b07b8861016fe0',
+  // 2026-12-21: reviewed strict radio state, selection, identity and readback checks.
+  // Painter matches 6ad5ddcc byte for byte. Native guard and pixel checks remain in effect.
+  // Reviewed the covered-document node limit and shared refresh budget.
+  // The complete 12,389-byte painter matches the preceding worker byte for byte.
+  // R10 control digest 0237aa37ceeecda2833544f3520242558e298a790b13de4ff83ab6eeec5e1969.
+  // R11 gives enhanced getApp a separate 300 ms first notice. A selection
+  // cannot shorten the first input notice. The renderer and 12,389-byte
+  // painter match R10 exactly. The countdown still displays the active duration.
+  // R11 reviewed control digest 58796a28994000101d2f45dc6abdac5062947cdf6c9bcbad654152f9da9a408f.
+  // R12's control digest 1fc399be3464ef0e4f5f4aaa57f6547035edbe33b9b8480b8a74e4557cca3585
+  // failed that frozen check. The 17 reviewed hunks added isolated-desktop
+  // containment, system input refusal and scoped evidence. R13's 19 hunks add
+  // OS window identity, fixed binding expiry, dispatch and receipt checks,
+  // and preserve the enhanced selection notice on the scoped route.
+  // Replayed both source deltas independently. Painter bytes match R11.
+  // At each transition the original fixture produced equal metrics on all
+  // 15 frames and byte-identical PNGs for all 47 render and preview files.
+  // R13 control digest 55393e28a99fde72a6e4b69d8b8fd2fc940f6d199a213fc73e8a79863b2961ff.
+  // R14 replayed six hunks outside the painter. They isolate the standby
+  // entry point and shorten only the verified running-app selection cue.
+  // The unchanged fixture again matched all 15 metrics and all 47 PNGs.
+  // R14 control digest 445181b555c6824d557231948d3e21d9714509fefaa29a54bb4bb7e2d1b0c5b4.
+  // R15 replayed the two WorkerStart hunks for JIT and empty JSON warmup.
+  // The unchanged painter matched all 15 frame metrics and 47 PNGs again.
+  // R19 retains the full visible countdown, wakes on successful first and final presents,
+  // precompiles managed methods and samples process creation via fresh live handles.
+  // Previous control digest b8a1bb2a4021c42a04ef826538e56e5ba2c3ca7d705183c1648225bbb5de0d7d.
+  // R22 coalesces only steady enhanced idle alpha uploads, never transitions,
+  // failed uploads, ownership checks, or the visible countdown.
+  // Previous control digest f598291bd2b6f8fc4d9da392456f7c5390a5976b2963bbf8c6b3e4e3594b600c.
+  // R26 warms fonts on a private memory bitmap in standby only. No display,
+  // lease, input or visible countdown changes.
+  // Previous control digest 91cf8c586c7b313e61902d6d49fc551e7031763102e8e1a4aa4a68d61359564d.
+  // R28 adds consent-bound read-only documents. The painter and existing write timing are unchanged.
+  // R29 caches pattern availability after document approval. Painting and timing are unchanged.
+  // R30 prepares document method bodies without executing them on standby. Same painter and timings.
+  // R32 supports one fixed read-only fixture pair. Same painter and timing.
+  '7e05203d3e5c398579bf0031662f63fb60fd281ef34b7de6a5693079811a6907',
   'painting changes preserve the reviewed control logic, timing and window interaction styles')
 assert(worker.includes('public static int HumanYieldAlpha(int tick)\n        { return 90 + (int)Math.Round(35 * (1 - Math.Cos((unchecked((uint)tick) % 2800) * 2 * Math.PI / 2800.0))); }'),
   'breathing timing inside painting region is unchanged')

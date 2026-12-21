@@ -1,6 +1,6 @@
 {
   "name": "dsh-codex-style-computer-use",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "description": "Independent community preview extending DeepSeek Harness built-in Computer Use for Windows with human handoff, background controls and action receipts. Includes OCR and a Chrome/Edge tab bridge.",
   "type": "module",
   "main": "lib/index.js",

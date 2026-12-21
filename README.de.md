@@ -1,10 +1,10 @@
 # Computer Use für DSH unter Windows
 
-**5.0.0 Preview** ist ein unabhängiges Community-Projekt. Es bietet eine Vorschau auf Verbesserungen für das in DeepSeek Harness integrierte Computer Use. DSH verwaltet App-Berechtigungen, Fenster und Live-Vorschau. Sie können die Steuerung übernehmen, die letzte Aktion prüfen und Text aus der letzten Aufnahme eines freigegebenen Fensters lesen.
+**5.0.1 Preview** ist ein unabhängiges Community-Projekt. Es bietet eine Vorschau auf Verbesserungen für das in DeepSeek Harness integrierte Computer Use. DSH verwaltet App-Berechtigungen, Fenster und Live-Vorschau. Sie können die Steuerung übernehmen, die letzte Aktion prüfen und Text aus der letzten Aufnahme eines freigegebenen Fensters lesen.
 
 [English](README.md) · [中文](README.zh.md) · [Français](README.fr.md) · Deutsch · [Español](README.es.md) · [Português](README.pt.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [فارسی](README.fa.md)
 
-Suchen Sie in [GitHub Releases](https://github.com/ltmroberthk915/dsh-computer-use/releases) unter `v5.0.0` nach `dsh-codex-style-computer-use-5.0.0.tgz`. Prüfen Sie vor der Installation die SHA-256-Prüfsumme. Vergleichen Sie bei `dsh-codex-style-computer-use` die Version im Plugin-Markt mit den Tags `next` und `latest` auf [npm](https://www.npmjs.com/package/dsh-codex-style-computer-use?activeTab=versions). Die Versionen können voneinander abweichen.
+Suchen Sie in [GitHub Releases](https://github.com/ltmroberthk915/dsh-computer-use/releases) unter `v5.0.1` nach `dsh-codex-style-computer-use-5.0.1.tgz`. Prüfen Sie vor der Installation die SHA-256-Prüfsumme. Vergleichen Sie bei `dsh-codex-style-computer-use` die Version im Plugin-Markt mit den Tags `next` und `latest` auf [npm](https://www.npmjs.com/package/dsh-codex-style-computer-use?activeTab=versions). Die Versionen können voneinander abweichen.
 
 Testen Sie 5.0 mit einem geprüften Paket in einem separaten Profil unter Windows x64 mit DSH Desktop `0.3.0-rc.4` und Node.js ab Version 22. Entfernen Sie dort den alten `helperPath` für die Hilfsanwendung 4.0.5.
 

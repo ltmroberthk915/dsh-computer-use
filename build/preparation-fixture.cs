@@ -38,6 +38,101 @@ static class PreparationFixture
         });
         thread.IsBackground = true; thread.Start(); return thread;
     }
+    static void CheckManagedWarmup()
+    {
+        // Exercise only the pure standby helper. The worker entry point and
+        // the dispatch loop never run in this fixture.
+        typeof(WorkerStart).GetMethod("WarmManagedCode", Flags).Invoke(null, null);
+        Check(Get(typeof(Panic), "_thread") == null && !(bool)Get(typeof(Panic), "_hooksReady") &&
+            !((ManualResetEvent)Get(typeof(Panic), "_hooksInitialized")).WaitOne(0) &&
+            !Panic.ControlListenersEnabled && !Panic.CycleLit && !Program.DesktopOwned,
+            "managed warmup must not arm input hooks or own a cycle or desktop");
+        Check(Get(typeof(Glow), "_thread") == null && (IntPtr)Get(typeof(Glow), "_hwnd") == IntPtr.Zero &&
+            !Glow.Preparing && !Glow.Acting, "managed warmup must not start the renderer");
+    }
+    static void CheckRunningSelection()
+    {
+        var args = Program.Dict("__inputSeries", "one", "__cycle", true,
+            "selection", true, "activation", true, "selectionNotice", true,
+            "selectionRunning", true, "selectionMethod", "getApp");
+        var predicate = typeof(Program).GetMethod("IsRunningSelectionNotice", Flags);
+        Func<string, bool> matches = op => (bool)predicate.Invoke(null, new object[] { op, args });
+        Check(matches("cuaPrepare") && Program.IsolatedTest.Allowed("cuaPrepare", args), "exact getApp notice");
+        foreach (var other in new[] { "activate", "key", "getApp", "uiaAct", "launchApp", "click" })
+            Check(!matches(other), "unexpected short notice for " + other);
+        foreach (var key in new[] { "__cycle", "selection", "activation", "selectionNotice", "selectionRunning", "selectionMethod" }) {
+            object original = args[key];
+            args.Remove(key);
+            Check(!matches("cuaPrepare"), "missing key " + key);
+            foreach (object invalid in new object[] { "launchApp", "true", 1, false, null }) {
+                args[key] = invalid;
+                Check(!matches("cuaPrepare"), "invalid key " + key);
+            }
+            args[key] = original;
+        }
+        args["extra"] = true;
+        Check(!matches("cuaPrepare"), "unexpected payload");
+        args.Remove("extra");
+        var present = Present(30, null); var clock = Stopwatch.StartNew();
+        Invoke("PrepareActuation", "cuaPrepare", Program.Dict("args", args));
+        present.Join();
+        Check(Glow.PreparationMs == 100 && clock.ElapsedMilliseconds >= 130 && !Glow.Acting && !Glow.Preparing,
+            "first running-app selection still waits for the displayed cue");
+        present = Present(30, null); clock.Restart();
+        Invoke("PrepareActuation", "key", Request("one")); present.Join();
+        Check(Glow.PreparationMs == 1000 && clock.ElapsedMilliseconds >= 1030 && !Glow.Acting && !Glow.Preparing,
+            "selection cannot shorten the first real input notice, even in the same series");
+    }
+    static void CheckSelectionNotice()
+    {
+        var args = Program.Dict("__inputSeries", "app", "__cycle", true,
+            "selection", true, "activation", true, "selectionNotice", true);
+        var predicate = typeof(Program).GetMethod("IsSelectionNotice", Flags);
+        Func<string, bool> matches = op => (bool)predicate.Invoke(null, new object[] { op, args });
+        Check(!matches("key") && !matches("uiaAct") && !matches("activate"), "input cannot borrow a selection cue");
+        if (Program.ForegroundGuard.Enabled)
+        {
+            Check(!matches("cuaPrepare"), "strict desktop mode cannot request a selection cue");
+            return;
+        }
+        Check(matches("cuaPrepare"), "enhanced app selection receives a separate cue");
+        foreach (var key in new[] { "__cycle", "selection", "activation", "selectionNotice" })
+        {
+            args[key] = false;
+            Check(!matches("cuaPrepare"), "false selection flag: " + key);
+            args[key] = "true";
+            Check(!matches("cuaPrepare"), "mistyped selection flag: " + key);
+            args[key] = true;
+        }
+        var request = Program.Dict("args", args);
+        var present = Present(40, null); var clock = Stopwatch.StartNew();
+        Invoke("PrepareActuation", "cuaPrepare", request); present.Join();
+        Check(Glow.PreparationMs == 300 && clock.ElapsedMilliseconds >= 340 && clock.ElapsedMilliseconds < 1500 &&
+            !Glow.Preparing && !Glow.Acting, "first selection waits 300ms after presentation");
+        args["__inputSeries"] = "next-app";
+        clock.Restart(); Invoke("PrepareActuation", "cuaPrepare", request);
+        Check(clock.ElapsedMilliseconds < 200, "selection can reuse a recent selection");
+
+        Program.ResetReannounceGrace();
+        Set(typeof(Program), "_operationLive", true);
+        Set(typeof(Program), "_operationHumanRevision", Panic.HumanRevision);
+        Set(typeof(Program), "_operationCancelGeneration", Get(typeof(Program), "_cancelGeneration"));
+        present = Present(20, delegate { Program.InvalidateActiveInput(); });
+        Exception caught = null;
+        try { Invoke("PrepareActuation", "cuaPrepare", request); } catch (Exception error) { caught = error; }
+        present.Join(); Set(typeof(Program), "_operationLive", false);
+        Check(caught != null && (string)caught.Data["code"] == "INPUT_CANCELLED" && !Glow.Preparing && !Glow.Acting,
+            "cancel stops the selection notice before dispatch");
+
+        // A recent keystroke still requires the activation quiet interval. Use
+        // the very same series as the following cold input to test both exemptions.
+        Panic.RecordHumanInput(0x41, true, false); Panic.RecordHumanInput(0x41, false, true);
+        args["__inputSeries"] = "one";
+        present = Present(30, null); clock.Restart();
+        Invoke("PrepareActuation", "cuaPrepare", request); present.Join();
+        Check(Glow.PreparationMs == 100 && clock.ElapsedMilliseconds >= 950,
+            "repeat selection keeps the activation keyboard quiet interval");
+    }
     static void Preview(string file, int width, int height, int elapsed)
     {
         IntPtr bits = Marshal.AllocHGlobal(width * height * 4);
@@ -56,10 +151,16 @@ static class PreparationFixture
     }
     static void Main(string[] args)
     {
+        if (args.Length == 1 && args[0] == "--running-selection") CheckManagedWarmup();
         // The real renderer never starts; simulate only its successful-present signal.
         Set(typeof(Glow), "_thread", new Thread(delegate() { }));
         Program.PreparationForeground = delegate { return new IntPtr(123); };
         SceneControl.Reset();
+        if (args.Length == 1 && args[0] == "--running-selection") {
+            CheckRunningSelection();
+            Console.WriteLine("ok running selection 100 / input 1000");
+            return;
+        }
         var gap = new HumanInputState();
         Check(gap.QuietRemaining(0, true) == 0, "cold worker does not wait on synthetic input");
         gap.Record(0x41, true, false, 100);
@@ -81,6 +182,7 @@ static class PreparationFixture
         Check(cadence.Duration((long)int.MaxValue + 50) == 100, "64-bit monotonic time survives Windows tick rollover");
         Check(cadence.Duration(0) == 1000, "clock reset fails safely to full warning");
         cases.Add("first, repeated, sliding-window, exact-boundary and monotonic cadence");
+        CheckSelectionNotice();
         long duration;
         var present = Present(120, null); var watch = Stopwatch.StartNew();
         Invoke("PrepareActuation", "key", Request("one")); duration = watch.ElapsedMilliseconds;

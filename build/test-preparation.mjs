@@ -29,5 +29,11 @@ const result = JSON.parse(execFileSync(exe, [evidence], { windowsHide: true, tim
 assert.equal(result.passed, 13)
 assert.equal(result.nativeInput, false)
 assert.equal(result.visibleOverlay, false)
+assert.equal(execFileSync(exe, ['--running-selection'], { windowsHide: true, timeout: 15000, encoding: 'utf8', env: {
+  ...process.env, DSH_CU_STRICT_CYCLE: '1', DSH_CU_BOUND_WINDOW: '1',
+  DSH_HOME: path.join(dir, 'home'), DSH_COMPUTER_USE_STOP_FILE: path.join(dir, 'STOP'),
+  DSH_COMPUTER_USE_EXIT_FILE: path.join(dir, 'EXITED'), DSH_COMPUTER_USE_AUDIT_LOG: path.join(dir, 'audit.log'),
+  DSH_COMPUTER_USE_OWNER_FILE: path.join(dir, 'desktop.owner'),
+} }).trim(), 'ok running selection 100 / input 1000')
 fs.writeFileSync(path.join(evidence, 'logic.json'), JSON.stringify(result, null, 2))
 console.log(`ok test-preparation — ${result.passed} cases; first-frame wait ${result.startupMs} ms; no real input/overlay; previews: ${evidence}`)

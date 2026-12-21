@@ -1,10 +1,10 @@
 # Computer Use pour DSH sous Windows
 
-**5.0.0 Preview** est une extension communautaire indépendante qui propose en avant-première des améliorations de Computer Use, intégré à DeepSeek Harness. DSH gère les autorisations, les fenêtres et l’aperçu en direct. Vous pouvez reprendre la main, vérifier la dernière action et lire le texte de la dernière capture d’une fenêtre autorisée.
+**5.0.1 Preview** est une extension communautaire indépendante qui propose en avant-première des améliorations de Computer Use, intégré à DeepSeek Harness. DSH gère les autorisations, les fenêtres et l’aperçu en direct. Vous pouvez reprendre la main, vérifier la dernière action et lire le texte de la dernière capture d’une fenêtre autorisée.
 
 [English](README.md) · [中文](README.zh.md) · Français · [Deutsch](README.de.md) · [Español](README.es.md) · [Português](README.pt.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [فارسی](README.fa.md)
 
-Cherchez `dsh-codex-style-computer-use-5.0.0.tgz` sous `v5.0.0` dans [GitHub Releases](https://github.com/ltmroberthk915/dsh-computer-use/releases). Si le fichier est disponible, vérifiez son empreinte SHA-256. Pour `dsh-codex-style-computer-use`, comparez la version du catalogue avec les étiquettes `next` et `latest` sur [npm](https://www.npmjs.com/package/dsh-codex-style-computer-use?activeTab=versions). Elles peuvent différer.
+Cherchez `dsh-codex-style-computer-use-5.0.1.tgz` sous `v5.0.1` dans [GitHub Releases](https://github.com/ltmroberthk915/dsh-computer-use/releases). Si le fichier est disponible, vérifiez son empreinte SHA-256. Pour `dsh-codex-style-computer-use`, comparez la version du catalogue avec les étiquettes `next` et `latest` sur [npm](https://www.npmjs.com/package/dsh-codex-style-computer-use?activeTab=versions). Elles peuvent différer.
 
 Pour tester la version 5.0, utilisez une archive vérifiée dans un profil distinct sous Windows x64, avec DSH Desktop `0.3.0-rc.4` et Node.js 22 ou plus récent. Retirez le réglage `helperPath` de l’ancien assistant 4.0.5 dans ce profil.
 

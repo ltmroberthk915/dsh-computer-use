@@ -1,10 +1,10 @@
 # Computer Use для DSH в Windows
 
-**5.0.0 Preview** — независимый проект сообщества, в котором можно заранее попробовать улучшения встроенной функции Computer Use в DeepSeek Harness. DSH управляет доступом к приложениям, окнами и показом действий в реальном времени. Вы можете перехватить управление, проверить последнее действие и распознать текст на последнем снимке разрешённого окна.
+**5.0.1 Preview** — независимый проект сообщества, в котором можно заранее попробовать улучшения встроенной функции Computer Use в DeepSeek Harness. DSH управляет доступом к приложениям, окнами и показом действий в реальном времени. Вы можете перехватить управление, проверить последнее действие и распознать текст на последнем снимке разрешённого окна.
 
 [English](README.md) · [中文](README.zh.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português](README.pt.md) · [العربية](README.ar.md) · Русский · [فارسی](README.fa.md)
 
-Найдите `dsh-codex-style-computer-use-5.0.0.tgz` в разделе `v5.0.0` на [GitHub Releases](https://github.com/ltmroberthk915/dsh-computer-use/releases). Если файл доступен, сверьте его контрольную сумму SHA-256. Для `dsh-codex-style-computer-use` сравните версию в каталоге и метки `next` и `latest` в [npm](https://www.npmjs.com/package/dsh-codex-style-computer-use?activeTab=versions). Они могут указывать на разные версии.
+Найдите `dsh-codex-style-computer-use-5.0.1.tgz` в разделе `v5.0.1` на [GitHub Releases](https://github.com/ltmroberthk915/dsh-computer-use/releases). Если файл доступен, сверьте его контрольную сумму SHA-256. Для `dsh-codex-style-computer-use` сравните версию в каталоге и метки `next` и `latest` в [npm](https://www.npmjs.com/package/dsh-codex-style-computer-use?activeTab=versions). Они могут указывать на разные версии.
 
 Для проверки 5.0 используйте проверенный пакет и отдельный профиль на Windows x64 с DSH Desktop `0.3.0-rc.4` и Node.js 22 или новее. Удалите из тестового профиля параметр `helperPath` старого компонента 4.0.5.
 

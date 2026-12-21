@@ -71,11 +71,12 @@ for (const [samples, expected, notify] of [
   [[456, 456, 456], 'background-sampled', false],
   [[456, 0, 456], 'unknown', false],
 ]) {
-  const notices = [], records = []
+  const notices = [], records = [], preparations = []
   let writes = 0
   const worker = Object.assign(new EventEmitter(), {
     cooperation: { active: false, inputEpoch: 0 }, workerGeneration: 'gen', ready: true,
-    withInputContext: cu.withInputContext, waitInputReady: cu.waitInputReady, actuate: cu.actuate,
+    withInputContext: cu.withInputContext, waitInputReady: cu.waitInputReady,
+    async actuate (op, args) { preparations.push(args); return cu.actuate(op, args) },
     async call (name, params, timeout, kill, validate) {
       validate()
       records.push([name, params.refocus, params.strictHwnd, kill])
@@ -93,6 +94,10 @@ for (const [samples, expected, notify] of [
   const response = ok({ foregroundChanged: false })
   assert.equal(await use(request('invoke', target), async () => { writes++; return response }), response)
   assert.equal(writes, 1)
+  assert.deepEqual(preparations, [
+    { activation: true, selection: true, selectionNotice: true },
+    { activation: false, selection: false, selectionNotice: false },
+  ])
   assert.deepEqual(records, Array(count).fill(['focus', false, true, false]))
   assert.equal(probe.backend({ agent: a }).last.foreground, expected)
   assert.deepEqual(notices, notify ? [expected] : [])
@@ -115,10 +120,12 @@ diagnostic.dispose()
 assert.equal(c.backend({ agent: a }).primary, 'dsh-cua')
 assert.equal(c.backend({ agent: a }).entry, 'cua_run_code')
 assert.match(c.backend({ agent: a }).guide, /start with cua_run_code .*supplied cua object/)
+assert.match(c.backend({ agent: a }).guide, /independent reads in one program.*Await each in order.*stop on the first error or ambiguity.*Keep writes separate/)
 assert.equal(c.backend({ agent: a }, { withManual: true }).guide, undefined)
 assert.match(c.backend({ agent: a }).guide, /Never switch on denial, interruption or uncertain delivery/)
 exposed = 'cua'
 assert.match(c.backend({ agent: a }).guide, /start with cua .*Initialize the cua bridge/)
+assert.doesNotMatch(c.backend({ agent: a }).guide, /independent reads in one program/)
 exposed = 'cua_run_code'
 assert.equal(c.backend({ agent: a }).automaticReplay, false)
 exposed = null
@@ -251,6 +258,22 @@ const bridge = installCuaCoordinator(ctx, { ...options,
   claimOf: e => ({ sessionKey: e.agent.id === 'b' ? 'elsewhere' : 'here', turn }),
 })
 assert.equal(bridge.backend({ agent: a }).entry, 'cua_run_code')
+// Prefer the program entry only when registered for this Agent. The
+// underlying native preflight, approval and guard tests below still apply.
+{
+  const single = ctx.tools.registered
+  const seen = []
+  ctx.tools.registered = (name, agent) => {
+    seen.push(name)
+    return agent === a ? ['cua', 'cua_run_code'].includes(name) : false
+  }
+  assert.equal(bridge.backend({ agent: a }).entry, 'cua_run_code')
+  assert.deepEqual(seen, ['cua_run_code'])
+  assert.equal(bridge.backend({ agent: {} }).entry, null)
+  ctx.tools.registered = name => name === 'cua'
+  assert.equal(bridge.backend({ agent: a }).entry, 'cua')
+  ctx.tools.registered = single
+}
 const pre = handlers['tools/pre-execute'], run = handlers['tools/execute']
 const rejected = select()
 assert.equal((await pre(rejected, async () => ({ kind: 'deny' }))).kind, 'deny')

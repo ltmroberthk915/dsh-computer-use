@@ -1,8 +1,9 @@
 // No desktop I/O. Exercise the same registration and input wrappers as the DSH host.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { registerTools } from '../lib/tools.js'
 const fixture = ({ discrepancy = false, handoff = false, failWrite = false, failRelease = false,
-  withInputTurn = false, change, receipt, buttonToken = () => 'save-button' } = {}) => {
+  withInputTurn = false, change, receipt, buttonToken = () => 'save-button', strictBackground = true } = {}) => {
   const calls = [], defs = new Map(), agent = {}, hooks = {}
   let epoch = 7
   const cu = {
@@ -41,7 +42,7 @@ const fixture = ({ discrepancy = false, handoff = false, failWrite = false, fail
     return turns.get(exec.agent)
   }
   hooks.releaseCycle = async () => { calls.push('release'); if (failRelease) throw Error('handoff'); return { released: true } }
-  registerTools({ ctx: {}, cu, config: { desktopMode: 'standalone', strictBackground: true },
+  registerTools({ ctx: {}, cu, config: { desktopMode: 'standalone', strictBackground },
     defineTool: d => d, hooks, register: d => defs.set(d.name, d) })
   const run = (name, args, who = agent) => defs.get('computer_' + name).execute(args, { agent: who, signal: { aborted: false } })
   const act = (args, who) => run('uia_act', args, who)
@@ -446,4 +447,363 @@ for (const change of [d => { d.flat = [] }, d => { d.flat.shift() }, d => { d.tr
   await assert.rejects(t.act(click), /BACKGROUND_UNCONFIRMED/)
   assert.deepEqual(t.calls, ['uia', 'setValue', 'uia', 'uia'])
 }
-console.log('ok strict standalone scope, observed ids, cycle binding, readback identity and value, handoff, no replay and release')
+// A provider may issue new opaque targets for *every* field after a selection
+// or edit. Only the current readback is authority for the next action.
+function radioForm ({ selected = false, before, after, receipt, fail } = {}) {
+  const t = fixture({ withInputTurn: true })
+  const values = ['', '']
+  let version = 0, selectedBefore
+  t.cu.call = async (op, a) => {
+    assert.equal(op, 'uia')
+    assert.equal(a.hwnd, 10)
+    assert.equal(a.targets, true)
+    if (version) assert.equal(a.expectPid, 133)
+    t.calls.push(op)
+    const data = { hwnd: 10, pid: 133, count: 4, truncated: false, flat: [
+      { role: 'RadioButton', automationId: 'Choice', isSelected: selected },
+      { role: 'Edit', automationId: 'One', isPassword: false, value: values[0] },
+      { role: 'Edit', automationId: 'Two', isPassword: false, value: values[1] },
+      { role: 'Button', automationId: 'Commit' }
+    ].map((e, i) => ({ ...e, pid: 133, runtimeId: 'rt.' + i, target: version + '-' + i })) }
+    if (!version) before?.(data)
+    else after?.(data)
+    return data
+  }
+  t.cu.uiaAct = async a => {
+    t.calls.push(a.action)
+    assert.equal(a.backgroundOnly, true)
+    assert.equal(a.requireUnique, true)
+    assert.equal(a.hwnd, 10)
+    assert.equal(a.automationId, undefined)
+    if (a.action === 'select') {
+      assert.deepEqual(a, { action: 'select', hwnd: 10, target: '0-0', backgroundOnly: true, requireUnique: true })
+      if (fail) throw Object.assign(Error('selection unknown'), { outcome: 'unknown' })
+      selectedBefore = selected
+      selected = true
+    } else {
+      assert.equal(a.target, version + '-' + version)
+      if (a.action === 'setValue') values[version - 1] = a.value
+      else assert.equal(a.action, 'invoke')
+    }
+    version++
+    return { action: a.action, actionHwnd: 10, actionPid: 133, backgroundOnly: true, foreground: 'background-sampled',
+      resolution: { target: a.target, mode: 'runtime-id', rebound: false },
+      ...(a.action === 'select' && { isSelected: selected, changed: !selectedBefore, ...receipt }) }
+  }
+  return t
+}
+const selectRadio = { hwnd: 10, id: 'Choice', action: 'select' }
+for (const selected of [false, true]) {
+  const t = radioForm({ selected })
+  assert.deepEqual(t.defs.get('computer_uia_act').parameters.action.enum, ['setValue', 'select', 'invoke'])
+  await assert.rejects(t.act(selectRadio), /TARGET_NOT_OBSERVED/)
+  await t.observe()
+  await assert.rejects(t.act(selectRadio, {}), /TARGET_NOT_OBSERVED/)
+  for (const extra of [{ hwnd: 11 }, { id: 'One' }, { id: 'Commit' }])
+    await assert.rejects(t.act({ ...selectRadio, ...extra }), /TARGET_NOT_OBSERVED/)
+  for (const extra of [{ target: '0-0' }, { target: '' }, { id: 1 }, { name: '' }, { anchor: '1,2' }, { role: 'RadioButton' },
+    { value: 'true' }, { finish: true }, { rebind: true }, { backgroundOnly: false }])
+    await assert.rejects(t.act({ ...selectRadio, ...extra }), /BACKGROUND_SCOPE/)
+  const choice = await t.act(selected ? { target: '0-0', action: 'select', finish: false } : selectRadio)
+  assert.equal(choice.finishStatus, undefined)
+  assert.equal(choice.outcome, undefined)
+  assert.equal(choice.changed, !selected)
+  assert.equal(choice.readback.elements[0].isSelected, true)
+  assert.deepEqual(choice.readback.elements.slice(1, 3).map(e => e.target), ['1-1', '1-2'])
+  await assert.rejects(t.act({ action: 'setValue', target: '0-1', value: 'a' }), /TARGET_NOT_OBSERVED/)
+  const first = await t.act({ action: 'setValue', target: choice.readback.elements[1].target, value: 'a' })
+  assert.equal(first.readback.elements[1].value, 'a')
+  await assert.rejects(t.act({ action: 'setValue', target: '1-2', value: 'b' }), /TARGET_NOT_OBSERVED/)
+  const second = await t.act({ action: 'setValue', hwnd: 10, target: first.readback.elements[2].target, value: 'b' })
+  assert.deepEqual(second.readback.elements.slice(1, 3).map(e => e.value), ['a', 'b'])
+  assert.equal((await t.act({ action: 'invoke', target: second.readback.elements[3].target })).finishStatus, 'released')
+  assert.deepEqual(t.calls, ['uia', 'select', 'uia', 'setValue', 'uia', 'setValue', 'uia', 'invoke', 'uia', 'release'])
+}
+for (const before of [d => { delete d.flat[0].isSelected }, d => { d.flat[0].isSelected = 'false' },
+  d => { d.flat[0].role = 'ListItem' }, d => { d.flat[0].pid++ },
+  d => { d.flat.push({ ...d.flat[0], automationId: 'Duplicate', target: 'other' }) }]) {
+  const t = radioForm({ before })
+  await t.observe()
+  await assert.rejects(t.act({ action: 'select', target: '0-0' }), /TARGET_NOT_OBSERVED/)
+  assert.deepEqual(t.calls, ['uia'])
+}
+for (const options of [{ fail: true }, { receipt: { changed: false } }, { receipt: { isSelected: false } },
+  ...[d => { d.pid++ }, d => { d.flat[0].isSelected = false }, d => { delete d.flat[0].isSelected },
+    d => { d.flat[0].role = 'Button' }, d => { d.flat[0].pid++ }, d => { d.flat[0].runtimeId = 'changed' },
+    d => { d.flat[0].automationId = 'changed' }, d => { delete d.flat[0].target },
+    d => { d.flat.push({ ...d.flat[0] }) }, d => { d.flat[1].target = d.flat[0].target },
+    d => { d.truncated = true }, d => { d.hasUnreadableElements = true }
+  ].map(after => ({ after }))]) {
+  const t = radioForm(options)
+  await t.observe()
+  if (options.fail) await assert.rejects(t.act(selectRadio), /selection unknown/)
+  else assert.equal((await t.act(selectRadio)).outcome, 'unconfirmed')
+  t.newCycle()
+  await assert.rejects(t.act(selectRadio), /BACKGROUND_UNCONFIRMED/)
+  await assert.rejects(t.act({ hwnd: 10, id: 'Commit', action: 'invoke' }), /BACKGROUND_UNCONFIRMED/)
+  assert.deepEqual(t.calls.filter(c => c !== 'uia'), ['select'])
+}
+
+// Text-only access never authorizes a new target. A completed intermediate
+// read in a different app can leave the single current form binding intact.
+for (const mode of ['ok', 'exact-id', 'same', 'final', 'handoff', 'epoch', 'cycle', 'empty', 'truncated', 'replaced', 'overlap']) {
+  const t = fixture(), hwnd = mode === 'same' ? 10 : 20
+  const provider = t.cu.call
+  const original = await t.observe()
+  let inspected = 0
+  t.cu.call = async (op, a) => {
+    if (op === 'windows') {
+      assert.equal(a.inspectHwnd, hwnd)
+      return { window: { hwnd, pid: 200, active: false, minimized: false, class: 'Chrome_WidgetWin_1',
+        title: mode === 'replaced' ? String(++inspected) : 'Reference', rect: { x: 0, y: 0, width: 100, height: 100 } },
+        ownedPopups: [], hitSamples: Array.from({ length: 9 }, () => ({ target: true, receiver: hwnd, x: 20, y: 20 })) }
+    }
+    if (!a.coveredDocument) return provider(op, a)
+    assert.deepEqual(a, { hwnd, expectPid: 200, coveredDocument: true })
+    if (mode === 'handoff') t.cu.stopped = true
+    if (mode === 'epoch') t.cu.workerGeneration = 'replacement'
+    if (mode === 'cycle') t.newCycle()
+    if (mode === 'overlap') {
+      await assert.rejects(t.act(input), /TARGET_NOT_OBSERVED/)
+      await t.observe({ hwnd: 12 })
+    }
+    return { hwnd, pid: 200, documentOnly: true, truncated: mode === 'truncated', hasUnreadableElements: false,
+      flat: mode === 'empty' ? [] : [{ pid: 200, role: 'Text', target: 'not-authority', isPassword: false, isOffscreen: false,
+        rectValid: true, intersectsVirtualScreen: true, rect: { x: 10, y: 10, width: 25, height: 20 }, name: 'Data' }] }
+  }
+  const read = t.observe({ hwnd, visibleText: true, finish: mode === 'final' })
+  if (['handoff', 'epoch', 'truncated', 'replaced'].includes(mode)) await assert.rejects(read, /UIA_READ_STOPPED|STALE_SNAPSHOT/)
+  else await read
+  t.cu.stopped = false
+  await assert.rejects(t.act({ action: 'setValue', target: 'not-authority', value: 'ok' }), /TARGET_NOT_OBSERVED/)
+  if (mode === 'ok' || mode === 'exact-id') {
+    const changed = await t.act(mode === 'ok' ? input : edit)
+    assert.equal(changed.readback.elements[0].value, 'ok')
+    assert.deepEqual(t.calls, ['uia', 'setValue', 'uia'])
+  } else {
+    await t.observe({ snapshot: original.observation })
+    await assert.rejects(t.act({ ...input, hwnd: 10 }), /TARGET_NOT_OBSERVED/)
+    assert(!t.calls.includes('setValue'))
+  }
+}
+// Oversized, unanchored form queries are reduced before the first dispatch.
+// The original control binding is discarded. Even apparently complete output
+// from the reduced search cannot authorize an edit, selection or submit.
+for (const [request, effective] of [
+  [{ actions: true, budgetMs: 5000, depth: 10, maxNodes: 300 }, { depth: 6, maxNodes: 300 }],
+  [{ depth: 7 }, { depth: 6, maxNodes: 120 }],
+  [{ maxNodes: 301, depth: 2 }, { depth: 2, maxNodes: 300 }],
+  [{ depth: 8, maxNodes: 500, id: 'Note', targets: false }, { depth: 6, maxNodes: 300 }]
+]) for (const truncated of [false,true]) {
+  let seen
+  const t = fixture({ change (view, args) {
+    seen = args
+    view.truncated = truncated
+    view.hasUnreadableElements = truncated
+    view.budget = { depth: args.depth, maxNodes: args.maxNodes, truncatedReasons: truncated ? ['depth'] : [] }
+  } })
+  const previous = await t.observe()
+  const args = Object.freeze({ ...request, hwnd: 10, since: previous.observation })
+  const result = await t.run('uia', args)
+  assert.equal(seen.hwnd, 10)
+  assert.equal(seen.anchor, undefined)
+  assert.equal(seen.depth, effective.depth)
+  assert.equal(seen.maxNodes, effective.maxNodes)
+  assert.equal(seen.actions, request.actions === true)
+  assert.equal(seen.budgetMs, request.budgetMs ?? 1200)
+  assert.equal(seen.automationId, request.id)
+  assert.equal(seen.targets, request.targets ?? true)
+  assert.equal(result.resetReason, 'scope-narrowed')
+  assert.equal(result.readOnly, true)
+  assert.equal(result.targetsValid, false)
+  assert.deepEqual(result.scopeLimited, { requested: { depth: request.depth ?? 6, maxNodes: request.maxNodes ?? 120 }, effective })
+  assert.equal(result.truncated, truncated)
+  assert.equal(result.hasUnreadableElements, truncated)
+  assert.deepEqual(result.budget.truncatedReasons, truncated ? ['depth'] : [])
+  assert.ok(result.elements.every(e => !Object.hasOwn(e, 'target')))
+  assert.equal(result.observation, undefined)
+  assert.match(result.note, /ID uniqueness/)
+  const rendered = t.defs.get('computer_uia').output.render(args, result)
+  assert.deepEqual(JSON.parse(rendered[0].text).scopeLimited, result.scopeLimited)
+  await assert.rejects(t.act(edit), /TARGET_NOT_OBSERVED/)
+  await assert.rejects(t.act(input), /TARGET_NOT_OBSERVED/)
+  await assert.rejects(t.act(click), /TARGET_NOT_OBSERVED/)
+  assert.deepEqual(t.calls, ['uia','uia'])
+  await t.observe({ snapshot: previous.observation })
+  await assert.rejects(t.act(input), /TARGET_NOT_OBSERVED/)
+}
+for (const extra of [{ depth: 9.5 }, { depth: '10' }, { maxNodes: null }, { maxNodes: 9 },
+  { depth: 12, maxNodes: 301.5 }, { depth: 1e40 }, { depth: 9, anchor: ' ' },
+  { depth: 10, hwnd: '10' }, { depth: 9, at: '' }, { depth: 9, at: '1,2' }]) {
+  const t = fixture()
+  await assert.rejects(t.observe(extra))
+  assert.deepEqual(t.calls, [])
+}
+for (const alter of [d => { d.hwnd++ }, d => { delete d.pid }, d => { delete d.truncated },
+  d => { d.budget = { depth: 9, maxNodes: 120 } }]) {
+  const t = fixture({ change: alter })
+  await assert.rejects(t.observe({depth: 9}), /STALE_SNAPSHOT/)
+  await assert.rejects(t.act(input), /TARGET_NOT_OBSERVED/)
+  assert.deepEqual(t.calls,['uia'])
+}
+{
+  const t = fixture({ change (d, a) { if (a.anchor) assert.equal(a.depth, 10) } })
+  const anchored = await t.observe({ depth: 10, anchor: '10,20' })
+  assert.equal(anchored.scopeLimited, undefined)
+  await assert.rejects(t.act(edit), /TARGET_NOT_OBSERVED/)
+  const ordinary = await t.observe({ depth: 6, maxNodes: 300 })
+  assert.equal(ordinary.scopeLimited, undefined)
+  assert.equal((await t.act(edit)).readback.elements[0].value, 'ok')
+}
+{
+  const standard = fixture({ strictBackground: false, change (d, a) {
+    assert.equal(a.depth, 10)
+    assert.equal(a.maxNodes, 500)
+    throw Error('UIA_ANCHOR_REQUIRED')
+  } })
+  await assert.rejects(standard.observe({ depth: 10, maxNodes: 500 }), /UIA_ANCHOR_REQUIRED/)
+  assert.deepEqual(standard.calls, ['uia'])
+  for (const [name, param] of [['uia','at'], ['state','appQuery'], ['state','depth'], ['shot','preset'], ['shot','region']]) {
+    const key = 'computer_' + name
+    assert.ok(standard.defs.get(key).parameters[param])
+    assert.equal(f.defs.get(key).parameters[param], undefined)
+  }
+  assert.match(f.defs.get('computer_uia').description, /form directly with \{hwnd\}/)
+  assert.match(f.defs.get('computer_state').description, /Never enumerate/)
+  assert.match(f.defs.get('computer_uia').description, /Omit finish if input follows/)
+  assert.match(f.defs.get('computer_uia_act').description, /last field before a button/)
+  assert.match(f.defs.get('computer_uia_act').parameters.finish.description, /Never use true before a planned submit/)
+  const skill = readFileSync(new URL('../skills/windows-computer-use-plus/SKILL.md', import.meta.url), 'utf8')
+  assert.match(skill, /Skip window enumeration and app search/)
+  assert.match(skill, /order requested by the user/)
+}
+// Simulate a form, a read-only reference document, and one more inspection
+// of that document's controls. Every write must still use the original
+// native token. No selector lookup or additional UIA query may precede it.
+function crossForm ({ form, reference, withInputTurn = true, pid = 200, fail = false } = {}) {
+  const t = fixture({ withInputTurn, change: form })
+  const provider = t.cu.call, write = t.cu.uiaAct
+  t.cu.call = async (op,a) => {
+    if (a.hwnd === 10) return provider(op,a)
+    t.calls.push(op)
+    if (op === 'windows') {
+      assert.equal(a.inspectHwnd,20)
+      return { window: { hwnd: 20, pid, active: false, minimized: false, class: 'Chrome_WidgetWin_1',
+        title: 'Reference', rect: { x: 0, y: 0, width: 100, height: 100 } }, ownedPopups: [],
+        hitSamples: Array.from({length:9}, () => ({ target: true, receiver: 20, x: 20, y: 20 })) }
+    }
+    assert.equal(op, 'uia')
+    const text = { role: 'Text', pid, runtimeId: 'ref.1', automationId: 'Note', name: 'Reference',
+      isOffscreen: false, isPassword: false, rectValid: true, intersectsVirtualScreen: true,
+      rect: { x: 12, y: 12, width: 30, height: 15 } }
+    const response = { hwnd: a.hwnd, pid, truncated: false, hasUnreadableElements: false, count: 1, flat: [text] }
+    if (a.coveredDocument) return { ...response, documentOnly: true }
+    if (a.targets) text.target = 'reference-only'
+    await reference?.(response, t)
+    return response
+  }
+  t.cu.uiaAct = async a => {
+    assert.equal(a.hwnd,10)
+    assert.equal(a.target,'observed')
+    assert.equal(a.automationId,undefined)
+    assert.equal(a.allowRebind,false)
+    assert.equal(a.requireUnique,true)
+    if (fail) {
+      t.calls.push('stale-target')
+      throw Object.assign(Error('TARGET_STALE'), { outcome:'not-dispatched' })
+    }
+    return write(a)
+  }
+  t.reference = (args={}) => t.observe({hwnd:20,...args})
+  return t
+}
+for (const readText of [true,false]) {
+  const t = crossForm()
+  await t.observe()
+  if (readText) await t.reference({visibleText:true})
+  const ref = await t.reference()
+  assert.equal(ref.previousWindowNote,undefined)
+  const changed = await t.act({...edit,finish:false})
+  assert.equal(changed.readback.elements[0].value,'ok')
+  assert.deepEqual(t.calls,['uia',...(readText?['windows','uia','windows']:[]),'uia','setValue','uia'])
+}
+for (const change of [d => { d.truncated=true }, d => { d.hasUnreadableElements=true },
+  d => { d.budget={truncatedReasons:['depth']} }, d => { d.budget={incompleteChildLists:1} },
+  d => { d.pid++; d.flat[0].pid++ }, d => { d.flat=[]; d.count=0 }, d => { d.count++ }]) {
+  const t = crossForm({reference:change})
+  await t.observe()
+  await t.reference({visibleText:true})
+  assert.match((await t.reference()).previousWindowNote,/Read the form again/)
+  await assert.rejects(t.act(edit),/TARGET_NOT_OBSERVED/)
+  assert(!t.calls.includes('setValue'))
+}
+for (const args of [{depth:10},{targets:false},{role:'Text'},{name:'Reference'},{id:'Note'},{anchor:'1,2'}]) {
+  const t = crossForm()
+  await t.observe()
+  assert.match((await t.reference(args)).previousWindowNote,/Read the form again/)
+  await assert.rejects(t.act(edit),/TARGET_NOT_OBSERVED/)
+}
+for (const options of [{withInputTurn:false}, {pid:133}, {reference:d=>{d.flat[0].target='observed'}},
+  ...[d=>{d.truncated=true},d=>{d.hasUnreadableElements=true},d=>{d.flat[0].isPassword=true},
+    d=>{delete d.flat[0].target},d=>{delete d.flat[0].runtimeId},d=>{d.flat[1].automationId='Note'},
+    d=>{d.flat[1].runtimeId=d.flat[0].runtimeId},d=>{d.flat[1].target=d.flat[0].target}
+  ].map(form=>({form}))]) {
+  const t = crossForm(options)
+  await t.observe()
+  await t.reference()
+  await assert.rejects(t.act(edit),/TARGET_NOT_OBSERVED/)
+  assert.deepEqual(t.calls,['uia','uia'])
+}
+for (const invalidate of [t=>t.newTurn(),t=>t.newCycle(),t=>{t.cu.workerGeneration='two'},
+  t=>{t.cu.cooperation={inputEpoch:1}},t=>{t.cu.cooperation={revision:2}},t=>{t.cu.stateSeq=4},
+  t=>{t.cu.officialRevision=1},t=>t.reference({hwnd:30}),t=>t.reference({visibleText:true}),
+  (t,v)=>t.observe({snapshot:v.observation}),t=>t.run('ctrl',{action:'backend'})]) {
+  const t = crossForm()
+  const original = await t.observe()
+  await t.reference()
+  await invalidate(t,original)
+  await assert.rejects(t.act(edit),/TARGET_NOT_OBSERVED/)
+  assert(!t.calls.includes('setValue'))
+}
+for (const args of [input,{...input,hwnd:10},{...edit,id:'note'},{...edit,hwnd:11},
+  {hwnd:10,id:'Save',action:'invoke'},{hwnd:10,id:'Note',action:'select'},{...edit,anchor:'1,2'}]) {
+  const t = crossForm()
+  await t.observe()
+  await t.reference()
+  await assert.rejects(t.act(args),/TARGET_NOT_OBSERVED/)
+  await assert.rejects(t.act(edit),/TARGET_NOT_OBSERVED/)
+  assert.deepEqual(t.calls,['uia','uia'])
+}
+{
+  const t = crossForm({fail:true})
+  await t.observe()
+  await t.reference()
+  await assert.rejects(t.act(edit,{}),/TARGET_NOT_OBSERVED/)
+  await assert.rejects(t.act(edit),/TARGET_STALE/)
+  await assert.rejects(t.act(edit),/TARGET_NOT_OBSERVED/)
+  assert.deepEqual(t.calls,['uia','uia','stale-target'])
+}
+for (const scenario of ['error','overlap','finish','handoff']) {
+  const t = crossForm({reference:async(d,u)=>{
+    if (scenario==='error') throw Error('read failed')
+    if (scenario==='overlap') await assert.rejects(u.act(edit),/TARGET_NOT_OBSERVED/)
+    if (scenario==='handoff') u.cu.stopped=true
+  }})
+  await t.observe()
+  const ref=t.reference({finish:scenario==='finish'})
+  if (scenario==='handoff'||scenario==='error') await assert.rejects(ref,/read failed|UIA_READ_STOPPED/)
+  else await ref
+  t.cu.stopped=false
+  await assert.rejects(t.act(edit),/TARGET_NOT_OBSERVED/)
+  assert(!t.calls.includes('setValue'))
+}
+// A tool waiting to dispatch must not keep its claim across another step.
+{
+  const t = crossForm()
+  await t.observe()
+  await t.reference()
+  t.cu.waitInputReady = () => t.run('ctrl',{action:'backend'})
+  await assert.rejects(t.act(edit),/TARGET_NOT_OBSERVED/)
+  assert.deepEqual(t.calls,['uia','uia'])
+}
+console.log('ok strict standalone scope, ids, cycle binding, edit, radio selection, cross-window reads, handoff, no replay, release and read-only range limits')

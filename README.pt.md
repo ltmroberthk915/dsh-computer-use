@@ -1,10 +1,10 @@
 # Computer Use para DSH no Windows
 
-**5.0.0 Preview** é um projeto independente da comunidade que antecipa melhorias para o Computer Use integrado ao DeepSeek Harness. O DSH gerencia permissões de aplicativos, janelas e prévias ao vivo. Você pode reassumir o controle, conferir a última ação e ler o texto da última captura de uma janela autorizada.
+**5.0.1 Preview** é um projeto independente da comunidade que antecipa melhorias para o Computer Use integrado ao DeepSeek Harness. O DSH gerencia permissões de aplicativos, janelas e prévias ao vivo. Você pode reassumir o controle, conferir a última ação e ler o texto da última captura de uma janela autorizada.
 
 [English](README.md) · [中文](README.zh.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · Português · [العربية](README.ar.md) · [Русский](README.ru.md) · [فارسی](README.fa.md)
 
-Procure `dsh-codex-style-computer-use-5.0.0.tgz` na versão `v5.0.0` em [GitHub Releases](https://github.com/ltmroberthk915/dsh-computer-use/releases). Se o arquivo estiver disponível, confira o SHA-256. Para `dsh-codex-style-computer-use`, compare a versão oferecida no catálogo com as etiquetas `next` e `latest` no [npm](https://www.npmjs.com/package/dsh-codex-style-computer-use?activeTab=versions). As versões podem ser diferentes.
+Procure `dsh-codex-style-computer-use-5.0.1.tgz` na versão `v5.0.1` em [GitHub Releases](https://github.com/ltmroberthk915/dsh-computer-use/releases). Se o arquivo estiver disponível, confira o SHA-256. Para `dsh-codex-style-computer-use`, compare a versão oferecida no catálogo com as etiquetas `next` e `latest` no [npm](https://www.npmjs.com/package/dsh-codex-style-computer-use?activeTab=versions). As versões podem ser diferentes.
 
 Para testar a versão 5.0, use um pacote verificado em um perfil separado com Windows x64, DSH Desktop `0.3.0-rc.4` e Node.js 22 ou superior. Remova desse perfil a configuração `helperPath` do antigo componente 4.0.5.
 

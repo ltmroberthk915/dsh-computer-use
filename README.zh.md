@@ -1,6 +1,10 @@
 # DSH 电脑操作增强版 · Windows
 
-**5.0.0 Preview** 是跟随 DeepSeek Harness 官方 Computer Use 演进的前瞻改进版，由独立社区维护。在默认增强模式下，DSH 负责应用授权、窗口操作、投屏和虚拟指针。扩展让你在电脑操作中途接手，查看最后一步是否发出，在结果不明时先核对再继续。
+**只读文档。** 在默认增强模式下，用 `@` 选择正在运行的 Chrome 或 VS Code 窗口，要求只读核对。助手可用 `computer_window_read` 通过 Windows UI 自动化读取文档中符合条件的可见控件名称和完整字段值。长字段可能包含滚动区域外的文字，返回结果也可能只覆盖文档的一部分。
+
+请逐窗核对授权卡上的标题、进程路径和窗口标识。每次只允许读取一个窗口一次，审批前只核对身份。此入口不会启动应用或生成写入目标。用户拒绝、身份不明确、无法核实应用权限或 DSH 禁用列表非空时停止。涉及填单的任务仍须通过 DSH 核对应用权限和来源窗口。
+
+**5.0.1 Preview** 是跟随 DeepSeek Harness 官方 Computer Use 演进的前瞻改进版，由独立社区维护。在默认增强模式下，DSH 负责应用授权、窗口操作、投屏和虚拟指针。扩展让你在电脑操作中途接手，查看最后一步是否发出，在结果不明时先核对再继续。
 
 [安装与迁移](#安装与迁移) · [版本记录](CHANGELOG.md) · [GitHub Releases](https://github.com/ltmroberthk915/dsh-computer-use/releases) · [开放插件市场](https://dshopen.org/zh/plugins/dsh-codex-style-computer-use/)
 
@@ -30,12 +34,23 @@
 
 如果应用恰好在列出后、选中前关闭，官方选择流程仍可能重新启动它。严格模式也有这个限制。绝对不允许启动应用的任务应停止选择。
 
+### 增强模式下的后台表单
+
+保持 DSH 内置的 Windows 电脑操作开启，并使用配套的社区执行程序。仅当当前智能体报告 `primary:"dsh-cua"` 且 `specialist` 列出 `computer_window_controls` 时才使用此工具。在同一轮中，通过官方 `getApp` 按完整可执行文件路径选择正在运行的应用，用 `getWindows()` 核对唯一匹配的后台窗口。传入返回的 `appHandle` 和字符串 `windowId`。
+
+- **逐次批准。** 即使 DSH 已允许访问应用，本地执行程序每次读取或操作控件仍须单独获得一次性批准。委派会话、模拟运行和无法请求审批时不可用。只读模式禁止写入。
+- **核对是否需要第二步。** 使用原生 `cua` 入口时，扩展会在批准后刷新窗口列表。若只有 `cua_run_code`，首次返回须同时包含 `not-dispatched` 和 `confirmation`。重新获取一次同一应用的窗口列表，确认无变化后，在 30 秒内给原请求加上该确认码，其余参数不变。遇到拒绝、过期、窗口变化或结果不明时停止。
+- **跨窗口抄录数字。** 用 `setValue` 原样抄录另一个已授权窗口中的可见数字时，建议将官方 `getState` 最近读取的源窗口 ID 作为字符串传入可选参数 `sourceWindowId`。`windowId` 仍指向目标窗口。先确认源记录唯一，再逐位核对数字，保留前导零。这项检查只帮助发现抄写错误，无法证明订单匹配或计算正确。填写计算结果时省略此参数。
+- **核对业务结果。** 目前限于控件树完整且不超过 80 个元素的小型 WinForms 表单。仅可凭最新目标设置可编辑字段、选择单选按钮或调用普通按钮，受保护字段和系统控件除外。提交后核对应用记录，可能已送达的操作切勿重发。
+
+发现应用时，或助手处理你在当前会话中选取并核验过的 `@` 窗口引用时，经核验的执行程序可以提前加载，最多待命 10 秒。待命期间不会读取文档、占用桌面控制权或安装输入钩子。实际读取仍要核验窗口和权限。待命过期后按需启动。
+
 ## 安装与迁移
 
 1. **确认环境。** 本预览针对 Windows x64 和 DSH Desktop `0.3.0-rc.4`，需要 Node.js 22 或更新版本。默认增强模式需要开启 DSH 内置的电脑操作。复现实测时请使用单独配置，关闭内置电脑操作，再启用独立严格后台。
-2. **选择安装来源。** 先到 [GitHub Releases](https://github.com/ltmroberthk915/dsh-computer-use/releases) 查找 `v5.0.0` 下的 `dsh-codex-style-computer-use-5.0.0.tgz`。如有该文件，按发布页的 SHA-256 校验后，在单独的测试配置中安装。若配置直接引用安装包，请保留该文件。使用 DSH 市场时搜索 `dsh-codex-style-computer-use`，确认实际提供的版本。[npm](https://www.npmjs.com/package/dsh-codex-style-computer-use?activeTab=versions) 的 `next` 和 `latest` 可能指向不同版本，市场同步也可能滞后。
+2. **选择安装来源。** 先到 [GitHub Releases](https://github.com/ltmroberthk915/dsh-computer-use/releases) 查找 `v5.0.1` 下的 `dsh-codex-style-computer-use-5.0.1.tgz`。如有该文件，按发布页的 SHA-256 校验后，在单独的测试配置中安装。若配置直接引用安装包，请保留该文件。使用 DSH 市场时搜索 `dsh-codex-style-computer-use`，确认实际提供的版本。[npm](https://www.npmjs.com/package/dsh-codex-style-computer-use?activeTab=versions) 的 `next` 和 `latest` 可能指向不同版本，市场同步也可能滞后。
 3. **检查原配置。** 从 4.x 升级前保留旧包、当前配置及自定义的 `helperPath` 和 `workerExe`。复核 `automationMode`、`dryRun` 与启用状态。已有设置可能覆盖默认值。早期 Git 安装的旧名 `dsh-computer-use` 与当前 npm 包不同，迁移时只更新本插件的覆盖项。
-4. **重启并检查。** 从托盘退出 DSH 后重新打开，在新会话中查询 `backend`。增强模式应显示 `primary:"dsh-cua"`，独立模式应显示 `primary:"community"`。先核对下方设置，再用演练工单验证授权、暂停和回读。若使用浏览器桥接，确认扩展弹窗中的“扩展”和“主机”均为 `5.0.0`，旧版可在 Chrome 或 Edge 的扩展管理页重新加载本包的 `lib/browser/extension`。
+4. **重启并检查。** 从托盘退出 DSH 后重新打开，在新会话中查询 `backend`。增强模式应显示 `primary:"dsh-cua"`，独立模式应显示 `primary:"community"`。先核对下方设置，再用演练工单验证授权、暂停和回读。若使用浏览器桥接，确认扩展弹窗中的“扩展”和“主机”均为 `5.0.1`，旧版可在 Chrome 或 Edge 的扩展管理页重新加载本包的 `lib/browser/extension`。
 5. **回退。** 结束桌面操作并核对未确认的写入，恢复原安装包和此前的配置。只恢复与原版本匹配的自定义路径。重启并复查入口和权限。回退不会撤销已发生的应用操作。
 
 ### 选择运行方式
@@ -45,13 +60,13 @@
 | 选项 | 默认值 | 适用场景 |
 | --- | --- | --- |
 | `desktopMode` | `enhanced` | 使用官方 DSH 电脑操作。应用授权、操作事件、预览和动画取决于 DSH 及其平台设置。 |
-| `strictBackground` | `false` | 设为 `true` 时，增强模式限制官方路径的系统输入与主动激活，独立模式仅允许在核验后的可写文本框设置值、调用普通按钮。两种模式都无法保证应用自身不切换焦点。浏览器桥和 MCP 各自管理输入。 |
+| `strictBackground` | `false` | 设为 `true` 时，增强模式限制官方路径的系统输入与主动激活，独立模式仅允许在核验后的可写文本框设置值、选择状态可核验的单选按钮、调用普通按钮。两种模式都无法保证应用自身不切换焦点。浏览器桥和 MCP 各自管理输入。 |
 | `workerExe` | 空 | 社区插件的原生执行程序路径。留空时优先使用包内经核验的预编译程序。 |
 | `automationMode` | `standard` | 默认对受控操作请求审批，没有可用审批渠道时拒绝。此设置与 DSH 的应用访问授权分别生效。 |
 
 **复现 5.0 联测配置。** 在单独配置中关闭 DSH 内置电脑操作，设置 `desktopMode: standalone` 和 `strictBackground: true`，将 `workerExe` 留空。重启后核对 `desktopMode:"standalone"`、`primary:"community"`、`providerRegistered:false` 和 `strictBackground:true`。官方提供方仍在运行时，本地执行会被拦截。独立模式沿用社区工具及其审批，官方应用授权、投屏和动画不覆盖它。授权或写入结果不明时，禁止切换模式重试。
 
-**区分两类原生程序。** `helperPath` 指向 DSH 的官方助手。4.0.5 的可选助手基于 `0.3.0-rc.1`，请在测试配置中移除这个旧覆盖项，让增强模式使用新版 DSH 自带助手。独立模式通过 `workerExe` 选择社区执行程序，自定义路径可能绕过本包的已测版本。安装扩展不会替换官方原生文件。
+**区分两类原生程序。** `helperPath` 指向 DSH 的官方助手。4.0.5 的可选助手基于 `0.3.0-rc.1`，请在测试配置中移除这个旧覆盖项，让增强模式使用新版 DSH 自带助手。`workerExe` 指定独立模式和增强模式后台表单使用的社区执行程序，建议留空以使用包内版本。安装扩展不会替换官方原生文件。
 
 ### 人工接管和权限
 
@@ -61,7 +76,9 @@
 
 ## 已有工作流
 
-**独立模式开启严格后台时**，先读取并签收[扩展规程](skills/windows-computer-use-plus/SKILL.md)。查单可对已授权的窗口使用 `computer_uia {hwnd,visibleText:true,finish:true}`。写入前用 `computer_uia {hwnd}` 核验控件，再用 `computer_uia_act` 设置文本并读回。确认无误后只提交一次，核对业务回执和释放状态。`finish:true` 请求释放控制权。严格模式下，调用按钮后默认读回当前窗口并请求释放。仅在中间步骤的按钮上指定 `finish:false`。释放成功也要单独核对保存结果。焦点变化或结果不明时停止输入。
+**独立模式开启严格后台时**，先读取并签收[扩展规程](skills/windows-computer-use-plus/SKILL.md)。查单可对已授权的窗口使用 `computer_uia {hwnd,visibleText:true,finish:true}`。写入前用 `computer_uia {hwnd}` 核验控件，再用 `computer_uia_act` 设置文本并读回。单选按钮用该窗口最新的目标调用 `computer_uia_act`，指定 `action:"select"`，核对 `readback.elements` 中对应控件的 `isSelected:true`。后续使用读回结果中的新目标，切换窗口后如目标失效先重新读取表单。确认无误后只提交一次，核对业务回执和释放状态。`finish:true` 请求释放控制权。严格模式下，调用按钮后默认读回当前窗口并请求释放。仅在中间步骤的按钮上指定 `finish:false`。释放成功也要单独核对保存结果。焦点变化或结果不明时停止输入。
+
+**严格独立模式下的可见表格。** `visibleText` 和 `summarize` 默认使用独立的文档扫描预算。可选的 `maxNodes` 仅接受 10 至 300 的整数，用于缩小预算。Chromium 文档定位和内容扫描共用节点上限，最多返回 80 个可见标签，截断时不提供汇总。简短的对齐表格或单个分列清晰的多行文本块还可返回 `records`，为每个值标注列名。使用前须核对原始标签。仅有多行文本时不启用数值汇总或控件操作。 在已获授权的 Chromium 窗口中，`computer_uia {hwnd, visibleText:true, summarize:["费用","组别","蓝组"], finish:true}` 可汇总可见行中组别恰为蓝组的整数费用。第一项指定汇总列，后面可按列名、值的顺序给出最多八组筛选条件，列名不得重复，所有条件必须同时成立。模型看到对齐后的行和坐标，接口保留原始标签。第 0 行为推定表头，请核对列名、入选行号、字符串形式的合计和所有并列极值的行号。表格不齐或数值格式不明确时返回 `summaryUnavailable`。结果只覆盖可见标签。后续还有操作时省略 `finish`。
 
 **独立模式关闭严格后台时**，还可使用 `computer_click`、`computer_marks` 和 `computer_batch`。已知步骤可串行执行并请求 `receipt:"summary"`。检查失败位置和中断断点，必要时重新读取应用。以下为社区本地工具的接管演示。
 

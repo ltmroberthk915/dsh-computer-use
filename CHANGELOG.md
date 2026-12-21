@@ -1,3 +1,21 @@
+# 5.0.1 Preview
+
+Enhanced mode adds `computer_window_read` for a single Chrome or VS Code document selected with `@`. Review the process and window on each approval card. Windows UI Automation can return full field values from visible controls, including text beyond the viewport. Some parts of a document may be unavailable. The tool stops if DSH reports any blocked apps or cannot verify application access. A verified window reference can start a ten-second standby while the model decides what to do. Standby reads no document and grants no access.
+
+增强模式新增 `computer_window_read`，用于只读核对通过 `@` 选中的 Chrome 或 VS Code 文档。每次批准前请核对进程和窗口。Windows UI 自动化可以返回可见控件的完整字段值，可能包括视口外的文字，也可能遗漏部分文档。DSH 存在禁用应用或无法核验应用访问状态时停止。处理已核验的窗口引用时，执行程序可在模型思考期间待命最多 10 秒，期间不读取文档，也不取得访问许可。
+
+Enhanced mode adds `computer_window_controls` for small background WinForms forms. Select the running app through built-in Windows CUA and verify its window first. Each local read or action needs separate one-time approval. On program-only hosts, refresh the same window list and return the confirmation within 30 seconds before dispatch. Only verified edit fields, radio buttons and ordinary buttons support actions. A verified worker may wait up to 10 seconds during discovery without desktop control or input hooks.
+
+增强模式新增 `computer_window_controls`，用于小型后台 WinForms 表单。先通过 DSH 内置 Windows 电脑操作选中运行中的应用并核对窗口。每次本地读取或操作均须单独获得一次性批准。仅有程序入口时，须刷新同一应用的窗口列表，在 30 秒内带确认码完成第二步才会派发。写入限于已核验的编辑框、单选按钮和普通按钮。发现应用时，执行程序可待命最多 10 秒，期间不占用桌面控制权，也不安装输入钩子。
+
+For `computer_window_controls` with `setValue`, optional `sourceWindowId` checks digits copied verbatim from another authorized window most recently read by official `getState`. Pass its ID as a string. Verify the unique source record and each digit separately. The check cannot establish an order match or validate arithmetic. Omit it for calculated values.
+
+增强模式的 `computer_window_controls` 在 `setValue` 时可用 `sourceWindowId` 核对从另一已授权窗口原样抄录的可见数字。传入官方 `getState` 最近读取的源窗口 ID 字符串。请确认源记录唯一并逐位核对。这项检查无法证明订单匹配或计算正确，填写计算结果时省略此参数。
+
+For small groups of radio buttons, an optional `radioRows` view shows IDs, labels and current selection in the original order. The tool omits it if any option is ambiguous.
+
+对于小组单选项，`radioRows` 按原顺序提供标识、标签和选中状态。遇到不完整或无法区分的选项时省略该视图。
+
 # 5.0.0 Preview
 
 An independent community preview of improvements to the built-in DeepSeek Harness Computer Use on Windows. The integration targets DSH Desktop 0.3.0-rc.4 x64. The package, browser extension and MCP server use the numeric version `5.0.0`.

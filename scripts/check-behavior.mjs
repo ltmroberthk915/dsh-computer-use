@@ -75,7 +75,7 @@ const excluded = {
 }
 const reviewed = new Set([
   'desktop-modes', 'cua-plus', 'ocr-image',
-  'quiet-worker', 'strict-standalone', 'uia-exact-window', 'visible-document',
+  'approved-read', 'quiet-worker', 'strict-standalone', 'uia-exact-window', 'visible-document', 'covered-document-limit',
   'action-feedback', 'agent-pointer', 'argument-recovery', 'approval-attribution', 'approval-channel', 'ask-invariants', 'ask-merge', 'ask-orphan', 'ask-release',
   'attention-native', 'attention', 'audit-completion', 'batch-coverage', 'buildusermessage', 'bundled-skill', 'client-export',
   // Browser and reference partitions. Each is a pure Node test that starts no window, dispatches
